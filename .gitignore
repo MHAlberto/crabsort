@@ -1,0 +1,17 @@
+# Rust / Cargo
+/target
+Cargo.lock
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Local databases & runtime configs
+*.sqlite
+*.sqlite3
+*.db
+reglas.local.toml

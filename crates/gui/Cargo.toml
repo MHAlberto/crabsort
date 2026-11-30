@@ -1,0 +1,20 @@
+[package]
+name = "crapsort-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Interfaz gráfica nativa Precision HUD en Iced para CrapSort"
+
+[[bin]]
+name = "crapsort"
+path = "src/main.rs"
+
+[dependencies]
+crapsort-domain.workspace = true
+crapsort-application.workspace = true
+crapsort-infrastructure.workspace = true
+iced.workspace = true
+rfd.workspace = true
+uuid.workspace = true
+chrono.workspace = true

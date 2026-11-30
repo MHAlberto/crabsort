@@ -1,0 +1,16 @@
+[package]
+name = "crapsort-application"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Casos de uso (escaneo, planificación Dry-Run, ejecución y rollback) para CrapSort"
+
+[dependencies]
+crapsort-domain.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+crapsort-infrastructure.workspace = true
+tempfile.workspace = true

@@ -1,0 +1,29 @@
+//! # `crapsort-domain`
+//!
+//! Núcleo de dominio puro de **CrapSort** (Arquitectura Hexagonal).
+//!
+//! Este crate no depende de UI, SQLite ni del sistema de archivos real:
+//! contiene únicamente entidades de dominio, reglas declarativas (`reglas.toml`/JSON),
+//! motor de plantillas seguras, clasificación semántica y puertos (traits).
+
+pub mod error;
+pub mod model;
+pub mod ports;
+pub mod presets;
+pub mod rules;
+pub mod template;
+
+pub use error::{DomainError, DomainResult};
+pub use model::{
+    BatchRecord, FileEntry, FileMetadata, FileOperation, MoveRecord, OrganizationPlan,
+    PageOrientation, PdfClassification, PlannedAction, ReleaseInfo,
+};
+pub use ports::{
+    ConfigRepository, FileScanner, FileSystemPort, HistoryRepository, MetadataExtractor,
+    UpdateChecker,
+};
+pub use presets::default_config;
+pub use rules::{
+    DEFAULT_PROJECT_MARKERS, ExtensionRule, ExtractorKind, Profile, ProfileMode, RulesConfig,
+};
+pub use template::{extract_from_filename_regex, render_destination_path, sanitize_segment};

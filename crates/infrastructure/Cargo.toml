@@ -1,0 +1,25 @@
+[package]
+name = "crapsort-infrastructure"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Adaptadores de infraestructura (lopdf, Office XML, FS, SQLite, Auto-Updater) para CrapSort"
+
+[dependencies]
+crapsort-domain.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+lopdf.workspace = true
+zip.workspace = true
+quick-xml.workspace = true
+rusqlite.workspace = true
+walkdir.workspace = true
+directories.workspace = true
+semver.workspace = true
+ureq.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

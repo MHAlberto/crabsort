@@ -1,0 +1,204 @@
+use crapsort_domain::{
+    BatchRecord, FileScanner, HistoryRepository, MoveRecord, PageOrientation, PdfClassification,
+};
+use crapsort_infrastructure::{
+    GitHubUpdateChecker, LocalFileScanner, SqliteHistoryRepository, decode_pdf_string,
+    extract_office_metadata, extract_pdf_metadata, parse_pdf_date,
+};
+use lopdf::{Dictionary, Document, Object, StringFormat, dictionary};
+use std::fs;
+use std::io::Write;
+use std::path::PathBuf;
+use tempfile::tempdir;
+use uuid::Uuid;
+use zip::ZipWriter;
+use zip::write::SimpleFileOptions;
+
+#[test]
+fn decodes_utf16be_bom_and_utf8_pdf_strings() {
+    // "Álgebra" en UTF-16BE con BOM 0xFE 0xFF
+    let mut utf16be = vec![0xFE, 0xFF];
+    for unit in "Álgebra Lineal".encode_utf16() {
+        utf16be.extend_from_slice(&unit.to_be_bytes());
+    }
+    assert_eq!(
+        decode_pdf_string(&utf16be).as_deref(),
+        Some("Álgebra Lineal")
+    );
+    assert_eq!(
+        decode_pdf_string("Análisis Real".as_bytes()).as_deref(),
+        Some("Análisis Real")
+    );
+    assert_eq!(parse_pdf_date("D:20241115103000Z"), Some((2024, Some(11))));
+}
+
+#[test]
+fn extracts_real_pdf_with_utf16be_metadata_and_landscape_mediabox() {
+    let dir = tempdir().unwrap();
+    let pdf_path = dir.path().join("slides_beamer.pdf");
+
+    let mut doc = Document::with_version("1.5");
+    let pages_id = doc.new_object_id();
+    let page_id = doc.add_object(dictionary! {
+        "Type" => "Page",
+        "Parent" => pages_id,
+        "MediaBox" => vec![0.into(), 0.into(), 720.into(), 405.into()],
+    });
+    let pages = dictionary! {
+        "Type" => "Pages",
+        "Kids" => vec![page_id.into()],
+        "Count" => 1,
+    };
+    doc.objects.insert(pages_id, Object::Dictionary(pages));
+    let catalog_id = doc.add_object(dictionary! {
+        "Type" => "Catalog",
+        "Pages" => pages_id,
+    });
+    doc.trailer.set("Root", catalog_id);
+
+    let mut title_utf16 = vec![0xFE, 0xFF];
+    for u in "Teoría de Grupos".encode_utf16() {
+        title_utf16.extend_from_slice(&u.to_be_bytes());
+    }
+    let mut info = Dictionary::new();
+    info.set(
+        "Title",
+        Object::String(title_utf16, StringFormat::Hexadecimal),
+    );
+    info.set(
+        "Author",
+        Object::String(b"Emmy Noether".to_vec(), StringFormat::Literal),
+    );
+    info.set(
+        "Creator",
+        Object::String(b"LaTeX with Beamer".to_vec(), StringFormat::Literal),
+    );
+    info.set(
+        "CreationDate",
+        Object::String(b"D:20250410120000Z".to_vec(), StringFormat::Literal),
+    );
+    let info_id = doc.add_object(info);
+    doc.trailer.set("Info", info_id);
+    doc.save(&pdf_path).unwrap();
+
+    let meta = extract_pdf_metadata(&pdf_path).expect("extracción PDF");
+    assert_eq!(meta.title.as_deref(), Some("Teoría de Grupos"));
+    assert_eq!(meta.author.as_deref(), Some("Emmy Noether"));
+    assert_eq!(meta.year, Some(2025));
+    assert_eq!(meta.month, Some(4));
+    assert_eq!(meta.page_count, Some(1));
+    assert_eq!(meta.orientation, Some(PageOrientation::Landscape));
+    assert_eq!(
+        meta.pdf_classification,
+        Some(PdfClassification::Presentation)
+    );
+}
+
+#[test]
+fn extracts_office_core_xml_from_zip_container() {
+    let dir = tempdir().unwrap();
+    let docx_path = dir.path().join("informe.docx");
+
+    let file = fs::File::create(&docx_path).unwrap();
+    let mut zip = ZipWriter::new(file);
+    zip.start_file("docProps/core.xml", SimpleFileOptions::default())
+        .unwrap();
+    zip.write_all(
+        br#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
+                   xmlns:dc="http://purl.org/dc/elements/1.1/"
+                   xmlns:dcterms="http://purl.org/dc/terms/">
+  <dc:title>Reporte Trimestral Q4</dc:title>
+  <dc:creator>Mario Alberto</dc:creator>
+  <dcterms:created>2026-09-21T14:30:00Z</dcterms:created>
+</cp:coreProperties>"#,
+    )
+    .unwrap();
+    zip.finish().unwrap();
+
+    let meta = extract_office_metadata(&docx_path).expect("extracción Office XML");
+    assert_eq!(meta.title.as_deref(), Some("Reporte Trimestral Q4"));
+    assert_eq!(meta.author.as_deref(), Some("Mario Alberto"));
+    assert_eq!(meta.year, Some(2026));
+    assert_eq!(meta.month, Some(9));
+}
+
+#[test]
+fn scanner_protects_project_directories_atomically() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+
+    // Archivo suelto
+    fs::write(root.join("suelto.txt"), "hola").unwrap();
+
+    // Proyecto Rust con Cargo.toml y archivos internos
+    let rust_proj = root.join("mi_crate");
+    fs::create_dir_all(rust_proj.join("src")).unwrap();
+    fs::write(rust_proj.join("Cargo.toml"), "[package]").unwrap();
+    fs::write(rust_proj.join("src/main.rs"), "fn main() {}").unwrap();
+
+    // Proyecto Typst con main.typ
+    let typst_proj = root.join("tesis_typst");
+    fs::create_dir_all(&typst_proj).unwrap();
+    fs::write(typst_proj.join("main.typ"), "= Tesis").unwrap();
+    fs::write(typst_proj.join("refs.bib"), "@article{a}").unwrap();
+
+    let markers = vec!["Cargo.toml".into(), "main.typ".into()];
+    let entries = LocalFileScanner::new()
+        .scan(root, &markers, true)
+        .expect("escaneo exitoso");
+
+    assert_eq!(entries.len(), 3);
+    assert!(
+        entries
+            .iter()
+            .any(|e| e.file_name == "suelto.txt" && !e.is_project_dir)
+    );
+    assert!(
+        entries
+            .iter()
+            .any(|e| e.file_name == "mi_crate" && e.is_project_dir)
+    );
+    assert!(
+        entries
+            .iter()
+            .any(|e| e.file_name == "tesis_typst" && e.is_project_dir)
+    );
+    // Ningún archivo interno de los proyectos debe haber sido listado
+    assert!(!entries.iter().any(|e| e.file_name == "main.rs"));
+    assert!(!entries.iter().any(|e| e.file_name == "refs.bib"));
+}
+
+#[test]
+fn sqlite_history_persists_and_marks_rollback() {
+    let repo = SqliteHistoryRepository::open_in_memory().expect("SQLite en memoria");
+    let batch = BatchRecord {
+        id: Uuid::new_v4(),
+        timestamp: chrono::Utc::now(),
+        profile_id: "oficina".into(),
+        root_dir: PathBuf::from("/tmp/root"),
+        moves: vec![MoveRecord {
+            source: PathBuf::from("/tmp/root/a.pdf"),
+            destination: PathBuf::from("/tmp/root/PDF/a.pdf"),
+            is_directory: false,
+        }],
+        rolled_back: false,
+    };
+
+    repo.save_batch(&batch).expect("guardar lote");
+    let loaded = repo.get_batch(batch.id).unwrap().expect("lote existente");
+    assert_eq!(loaded.moves.len(), 1);
+    assert!(!loaded.rolled_back);
+
+    repo.mark_rolled_back(batch.id).expect("marcar rollback");
+    let after = repo.get_batch(batch.id).unwrap().unwrap();
+    assert!(after.rolled_back);
+}
+
+#[test]
+fn semver_updater_compares_versions_correctly() {
+    assert!(GitHubUpdateChecker::is_newer_version("0.1.0", "v0.2.0"));
+    assert!(GitHubUpdateChecker::is_newer_version("0.1.0", "1.0.0"));
+    assert!(!GitHubUpdateChecker::is_newer_version("0.1.0", "v0.1.0"));
+    assert!(!GitHubUpdateChecker::is_newer_version("0.2.0", "v0.1.9"));
+}
