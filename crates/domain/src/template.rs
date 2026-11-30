@@ -1,3 +1,5 @@
+#![allow(clippy::literal_string_with_formatting_args)]
+
 use crate::error::{DomainError, DomainResult};
 use crate::model::{FileEntry, FileMetadata, PdfClassification};
 use chrono::Datelike;

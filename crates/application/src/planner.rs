@@ -1,3 +1,5 @@
+#![allow(clippy::literal_string_with_formatting_args)]
+
 use crapsort_domain::{
     DomainResult, FileEntry, FileMetadata, FileOperation, FileScanner, FileSystemPort,
     MetadataExtractor, OrganizationPlan, PlannedAction, Profile, render_destination_path,

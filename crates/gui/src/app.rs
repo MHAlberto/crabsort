@@ -1,3 +1,5 @@
+#![allow(clippy::literal_string_with_formatting_args)]
+
 use crate::theme::{self, palette};
 use crapsort_application::{ExecutePlanUseCase, PlanUseCase, RollbackUseCase};
 use crapsort_domain::{
