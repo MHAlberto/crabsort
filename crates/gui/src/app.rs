@@ -3,7 +3,7 @@
 use crate::theme::{self, palette};
 use crapsort_application::{ExecutePlanUseCase, PlanUseCase, RollbackUseCase};
 use crapsort_domain::{
-    BatchRecord, ConfigRepository, ExtensionRule, ExtractorKind, HistoryRepository,
+    BatchRecord, ConfigRepository, ExtensionRule, ExtractorKind, FolderIconKind, HistoryRepository,
     OrganizationPlan, PlannedAction, Profile, ReleaseInfo, RulesConfig, UpdateChecker,
     default_config,
 };
@@ -305,8 +305,12 @@ impl CrapSortApp {
                 self.busy = false;
                 match result {
                     Ok(plan) => {
+                        let mb = (plan.metrics.total_bytes as f64) / (1024.0 * 1024.0);
                         self.status_message = format!(
-                            "Dry-Run listo: {} a mover, {} proyectos protegidos, {} colisiones, {} omitidos.",
+                            "Dry-Run ({} ms · {:.0} arch/s · {:.2} MB): {} a mover, {} proyectos, {} colisiones, {} omitidos.",
+                            plan.metrics.total_duration_ms,
+                            plan.metrics.files_per_second,
+                            mb,
                             plan.movable_count(),
                             plan.protected_count(),
                             plan.collision_count(),
@@ -913,11 +917,14 @@ impl CrapSortApp {
                     PlannedAction::Skip => ("SKIP", palette::TEXT_MUTED),
                 };
 
-                let meta_summary = op
-                    .metadata
-                    .pdf_classification
-                    .map(|c| c.as_folder_label().to_string())
-                    .unwrap_or_else(|| op.category.clone());
+                let icon_badge = FolderIconKind::from_category(&op.category).ui_badge();
+                let meta_summary = format!(
+                    "{icon_badge} {}",
+                    op.metadata
+                        .pdf_classification
+                        .map(|c| c.as_folder_label().to_string())
+                        .unwrap_or_else(|| op.category.clone())
+                );
 
                 let row_btn = button(
                     row![

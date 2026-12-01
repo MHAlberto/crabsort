@@ -311,12 +311,141 @@ pub struct FileOperation {
     pub is_directory: bool,
 }
 
+/// Tipo de icono nativo asignado a cada carpeta organizada (Windows `desktop.ini` / Linux `.directory` / GUI).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum FolderIconKind {
+    Documents,
+    Images,
+    Audio,
+    Video,
+    Data,
+    Code,
+    Design3D,
+    Fonts,
+    Archives,
+    Packages,
+    Projects,
+    #[default]
+    Generic,
+}
+
+impl FolderIconKind {
+    /// Infiera el tipo de icono a partir del nombre de categoría o carpeta.
+    pub fn from_category(category: &str) -> Self {
+        let lower = category.to_ascii_lowercase();
+        if lower.contains("proyect") {
+            Self::Projects
+        } else if lower.contains("imagen") || lower.contains("foto") || lower.contains("picture") {
+            Self::Images
+        } else if lower.contains("audio") || lower.contains("music") {
+            Self::Audio
+        } else if lower.contains("video") || lower.contains("cine") {
+            Self::Video
+        } else if lower.contains("codigo") || lower.contains("script") || lower.contains("code") {
+            Self::Code
+        } else if lower.contains("dato") || lower.contains("hoja") || lower.contains("bi") {
+            Self::Data
+        } else if lower.contains("3d")
+            || lower.contains("cad")
+            || lower.contains("diseno")
+            || lower.contains("diagram")
+        {
+            Self::Design3D
+        } else if lower.contains("fuente") || lower.contains("font") {
+            Self::Fonts
+        } else if lower.contains("comprimid") || lower.contains("archiv") {
+            Self::Archives
+        } else if lower.contains("paquete") || lower.contains("instalador") {
+            Self::Packages
+        } else if lower.contains("doc")
+            || lower.contains("pdf")
+            || lower.contains("libro")
+            || lower.contains("texto")
+            || lower.contains("nota")
+            || lower.contains("articulo")
+            || lower.contains("presentacion")
+            || lower.contains("factura")
+            || lower.contains("publicacion")
+            || lower.contains("correo")
+        {
+            Self::Documents
+        } else {
+            Self::Generic
+        }
+    }
+
+    /// Etiqueta visual compacta para la interfaz Precision HUD.
+    pub const fn ui_badge(self) -> &'static str {
+        match self {
+            Self::Documents => "[DOC]",
+            Self::Images => "[IMG]",
+            Self::Audio => "[AUD]",
+            Self::Video => "[VID]",
+            Self::Data => "[DAT]",
+            Self::Code => "[DEV]",
+            Self::Design3D => "[3D]",
+            Self::Fonts => "[FNT]",
+            Self::Archives => "[ZIP]",
+            Self::Packages => "[PKG]",
+            Self::Projects => "[PRJ]",
+            Self::Generic => "[DIR]",
+        }
+    }
+
+    /// Nombre estándar de icono Freedesktop (Linux KDE/GNOME/XFCE `.directory`).
+    pub const fn freedesktop_icon(self) -> &'static str {
+        match self {
+            Self::Documents => "folder-documents",
+            Self::Images => "folder-pictures",
+            Self::Audio => "folder-music",
+            Self::Video => "folder-videos",
+            Self::Data => "folder-database",
+            Self::Code | Self::Projects => "folder-development",
+            Self::Design3D => "folder-drawing",
+            Self::Fonts => "folder-templates",
+            Self::Archives => "folder-tar",
+            Self::Packages => "folder-download",
+            Self::Generic => "folder",
+        }
+    }
+
+    /// Índice de icono nativo en `%SystemRoot%\System32\imageres.dll` (Windows Explorer).
+    pub const fn windows_imageres_index(self) -> i32 {
+        match self {
+            Self::Documents => -112, // Carpeta Documentos
+            Self::Images => -113,    // Carpeta Imágenes
+            Self::Audio => -108,     // Carpeta Música
+            Self::Video => -189,     // Carpeta Videos
+            Self::Packages => -184,  // Carpeta Descargas
+            Self::Archives => -174,  // Carpeta Comprimidos
+            Self::Code | Self::Projects => -185,
+            Self::Data => -112,
+            Self::Design3D => -113,
+            Self::Fonts => -112,
+            Self::Generic => -3,
+        }
+    }
+}
+
+/// Métricas reales de rendimiento medidas durante el escaneo y la planificación Dry-Run.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct PlanMetrics {
+    pub scan_duration_ms: u64,
+    pub plan_duration_ms: u64,
+    pub total_duration_ms: u64,
+    pub total_bytes: u64,
+    pub files_per_second: f64,
+}
+
 /// Plan completo de cambios (Dry-Run Diff) generado antes de tocar el disco.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OrganizationPlan {
     pub profile_id: String,
     pub root_dir: PathBuf,
     pub operations: Vec<FileOperation>,
+    #[serde(default)]
+    pub metrics: PlanMetrics,
 }
 
 impl OrganizationPlan {

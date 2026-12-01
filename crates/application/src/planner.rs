@@ -2,13 +2,16 @@
 
 use crapsort_domain::{
     DomainResult, FileEntry, FileMetadata, FileOperation, FileScanner, FileSystemPort,
-    MetadataExtractor, OrganizationPlan, PlannedAction, Profile, render_destination_path,
+    MetadataExtractor, OrganizationPlan, PlanMetrics, PlannedAction, Profile,
+    render_destination_path,
 };
+use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 use uuid::Uuid;
 
-/// Caso de uso: Escaneo + Planificación Dry-Run (genera un Diff sin modificar el disco).
+/// Caso de uso: Escaneo + Planificación Dry-Run paralela (genera un Diff sin modificar el disco).
 pub struct PlanUseCase<S, E, F> {
     scanner: S,
     extractor: E,
@@ -29,34 +32,66 @@ where
         }
     }
 
-    /// Escanea `root_dir` y construye un `OrganizationPlan` (Dry-Run Diff) completo.
+    /// Escanea `root_dir` y construye un `OrganizationPlan` (Dry-Run Diff) en paralelo con `rayon`,
+    /// midiendo latencias reales y rendimiento en archivos/segundo.
     pub fn build_plan(&self, root_dir: &Path, profile: &Profile) -> DomainResult<OrganizationPlan> {
+        let total_start = Instant::now();
+
+        let scan_start = Instant::now();
         let entries =
             self.scanner
                 .scan(root_dir, &profile.project_markers, profile.protect_projects)?;
+        let scan_duration_ms = scan_start.elapsed().as_millis() as u64;
 
-        let mut operations = Vec::with_capacity(entries.len());
+        let total_bytes: u64 = entries.iter().map(|e| e.size_bytes).sum();
+
+        // Fase paralela: extracción de metadatos y renderizado de destino
+        let plan_start = Instant::now();
+        let mut operations: Vec<FileOperation> = entries
+            .par_iter()
+            .map(|entry| self.plan_entry_without_collision(root_dir, profile, entry))
+            .collect::<DomainResult<Vec<_>>>()?;
+
+        // Fase determinista: detección de colisiones contra disco y dentro del mismo lote
         let mut claimed_destinations: HashSet<PathBuf> = HashSet::new();
-
-        for entry in entries {
-            let op =
-                self.plan_single_entry(root_dir, profile, &entry, &mut claimed_destinations)?;
-            operations.push(op);
+        for op in &mut operations {
+            if op.action != PlannedAction::Move {
+                continue;
+            }
+            let is_collision = self.fs.exists(&op.destination)
+                || !claimed_destinations.insert(normalize_key(&op.destination));
+            if is_collision {
+                op.action = PlannedAction::Collision;
+                op.reason =
+                    Some("El archivo destino ya existe o colisiona con otra operación".into());
+            }
         }
+
+        let plan_duration_ms = plan_start.elapsed().as_millis() as u64;
+        let total_elapsed = total_start.elapsed();
+        let total_duration_ms = total_elapsed.as_millis() as u64;
+        let secs = total_elapsed.as_secs_f64().max(0.000_1);
+        let files_per_second = (operations.len() as f64) / secs;
 
         Ok(OrganizationPlan {
             profile_id: profile.id.clone(),
             root_dir: root_dir.to_path_buf(),
             operations,
+            metrics: PlanMetrics {
+                scan_duration_ms,
+                plan_duration_ms,
+                total_duration_ms,
+                total_bytes,
+                files_per_second,
+            },
         })
     }
 
-    fn plan_single_entry(
+    fn plan_entry_without_collision(
         &self,
         root_dir: &Path,
         profile: &Profile,
         entry: &FileEntry,
-        claimed_destinations: &mut HashSet<PathBuf>,
     ) -> DomainResult<FileOperation> {
         // 1. Protección atómica de proyectos
         if entry.is_project_dir {
@@ -87,25 +122,15 @@ where
                     });
                 }
 
-                let is_collision =
-                    self.fs.exists(&dest) || !claimed_destinations.insert(normalize_key(&dest));
                 return Ok(FileOperation {
                     id: Uuid::new_v4(),
                     source: entry.path.clone(),
                     destination: dest,
-                    action: if is_collision {
-                        PlannedAction::Collision
-                    } else {
-                        PlannedAction::Move
-                    },
+                    action: PlannedAction::Move,
                     category: "Proyecto".into(),
                     matched_rule: Some(format!("project:{marker}")),
                     metadata: FileMetadata::default(),
-                    reason: Some(if is_collision {
-                        format!("Colisión al mover proyecto atómico ({marker})")
-                    } else {
-                        format!("Movimiento atómico de proyecto ({marker})")
-                    }),
+                    reason: Some(format!("Movimiento atómico de proyecto ({marker})")),
                     is_directory: true,
                 });
             }
@@ -180,26 +205,15 @@ where
             });
         }
 
-        let is_collision = self.fs.exists(&destination)
-            || !claimed_destinations.insert(normalize_key(&destination));
-
         Ok(FileOperation {
             id: Uuid::new_v4(),
             source: entry.path.clone(),
             destination,
-            action: if is_collision {
-                PlannedAction::Collision
-            } else {
-                PlannedAction::Move
-            },
+            action: PlannedAction::Move,
             category: resolve_display_category(&rule.category, &metadata),
             matched_rule: Some(rule.id.clone()),
             metadata,
-            reason: if is_collision {
-                Some("El archivo destino ya existe o colisiona con otra operación".into())
-            } else {
-                None
-            },
+            reason: None,
             is_directory: false,
         })
     }

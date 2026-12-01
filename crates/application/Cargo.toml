@@ -11,6 +11,7 @@ description = "Casos de uso (escaneo, planificación Dry-Run, ejecución y rollb
 crapsort-domain.workspace = true
 chrono.workspace = true
 uuid.workspace = true
+rayon.workspace = true
 
 [dev-dependencies]
 crapsort-infrastructure.workspace = true

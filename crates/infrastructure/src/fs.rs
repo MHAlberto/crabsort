@@ -1,4 +1,4 @@
-use crapsort_domain::{DomainError, DomainResult, FileSystemPort};
+use crapsort_domain::{DomainError, DomainResult, FileSystemPort, FolderIconKind};
 use std::fs;
 use std::path::Path;
 
@@ -76,9 +76,67 @@ impl FileSystemPort for LocalFileSystem {
 
     fn remove_empty_dir(&self, path: &Path) -> DomainResult<()> {
         if path.exists() && path.is_dir() {
-            // `remove_dir` solo borra si está vacío; ignoramos errores si aún tiene contenido
+            // Limpiar metadata de icono si es el único archivo restante antes de borrar la carpeta vacía
+            let desktop_ini = path.join("desktop.ini");
+            let dot_dir = path.join(".directory");
+            if let Ok(mut entries) = fs::read_dir(path) {
+                let names: Vec<_> = entries
+                    .by_ref()
+                    .filter_map(Result::ok)
+                    .map(|e| e.file_name())
+                    .collect();
+                if names.len() == 1
+                    && (names[0].eq_ignore_ascii_case("desktop.ini") || names[0] == ".directory")
+                {
+                    let _ = fs::remove_file(&desktop_ini);
+                    let _ = fs::remove_file(&dot_dir);
+                }
+            }
             let _ = fs::remove_dir(path);
         }
+        Ok(())
+    }
+
+    fn apply_folder_icon(&self, dir: &Path, icon: FolderIconKind) -> DomainResult<()> {
+        if !dir.exists() || !dir.is_dir() {
+            return Ok(());
+        }
+
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+            let ini_path = dir.join("desktop.ini");
+            if !ini_path.exists() {
+                let idx = icon.windows_imageres_index();
+                let content = format!(
+                    "[.ShellClassInfo]\r\nIconResource=%SystemRoot%\\System32\\imageres.dll,{idx}\r\n"
+                );
+                if fs::write(&ini_path, content).is_ok() {
+                    let _ = std::process::Command::new("attrib")
+                        .args(["+h", "+s"])
+                        .arg(&ini_path)
+                        .creation_flags(CREATE_NO_WINDOW)
+                        .output();
+                    let _ = std::process::Command::new("attrib")
+                        .arg("+r")
+                        .arg(dir)
+                        .creation_flags(CREATE_NO_WINDOW)
+                        .output();
+                }
+            }
+        }
+
+        #[cfg(not(windows))]
+        {
+            let dot_dir = dir.join(".directory");
+            if !dot_dir.exists() {
+                let content = format!("[Desktop Entry]\nIcon={}\n", icon.freedesktop_icon());
+                let _ = fs::write(&dot_dir, content);
+            }
+        }
+
         Ok(())
     }
 }

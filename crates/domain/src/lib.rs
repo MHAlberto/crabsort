@@ -15,8 +15,8 @@ pub mod template;
 
 pub use error::{DomainError, DomainResult};
 pub use model::{
-    BatchRecord, FileEntry, FileMetadata, FileOperation, MoveRecord, OrganizationPlan,
-    PageOrientation, PdfClassification, PlannedAction, ReleaseInfo,
+    BatchRecord, FileEntry, FileMetadata, FileOperation, FolderIconKind, MoveRecord,
+    OrganizationPlan, PageOrientation, PdfClassification, PlanMetrics, PlannedAction, ReleaseInfo,
 };
 pub use ports::{
     ConfigRepository, FileScanner, FileSystemPort, HistoryRepository, MetadataExtractor,

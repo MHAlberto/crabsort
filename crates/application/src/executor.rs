@@ -1,9 +1,10 @@
 use chrono::Utc;
 use crapsort_domain::{
-    BatchRecord, DomainError, DomainResult, FileSystemPort, HistoryRepository, MoveRecord,
-    OrganizationPlan, PlannedAction,
+    BatchRecord, DomainError, DomainResult, FileSystemPort, FolderIconKind, HistoryRepository,
+    MoveRecord, OrganizationPlan, PlannedAction,
 };
-use std::path::Path;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 /// Caso de uso: Ejecución segura de un plan Dry-Run con registro de lote en historial (SQLite).
@@ -34,6 +35,7 @@ where
         }
 
         let mut completed_moves = Vec::with_capacity(movable.len());
+        let mut iconized_dirs: HashSet<PathBuf> = HashSet::new();
 
         for op in movable {
             if self.fs.exists(&op.destination) {
@@ -42,6 +44,16 @@ where
             }
             if let Some(parent) = op.destination.parent() {
                 self.fs.create_dir_all(parent)?;
+                // Aplicar icono nativo a la carpeta raíz de categoría recién creada
+                if let Ok(rel) = op.destination.strip_prefix(&plan.root_dir)
+                    && let Some(first_comp) = rel.components().next()
+                {
+                    let top_dir = plan.root_dir.join(first_comp.as_os_str());
+                    if iconized_dirs.insert(top_dir.clone()) {
+                        let icon = FolderIconKind::from_category(&op.category);
+                        let _ = self.fs.apply_folder_icon(&top_dir, icon);
+                    }
+                }
             }
             self.fs.move_entry(&op.source, &op.destination)?;
             completed_moves.push(MoveRecord {

@@ -82,8 +82,8 @@ cargo run --bin crapsort
 | Versión | Estado | Hitos principales |
 | --- | --- | --- |
 | **v0.1.0** | Completada | Motor hexagonal 100% Rust, `lopdf` + Office XML + Regex, `reglas.toml`, protección de proyectos, Dry-Run + SQLite Rollback, GUI Precision HUD en Iced, CI/CD + GitHub Pages. |
-| **v0.2.0** | Siguiente | Editor visual completo de perfiles/reglas, importación/exportación de presets comunitarios y filtros interactivos en el Diff. |
-| **v0.4.0** | Planeada | Enriquecimiento opcional de papers (arXiv/DOI), sincronización de `.bib` y detección de duplicados por hash BLAKE3. |
+| **v0.2.0** | Completada | Perfil Universal (+100 extensiones en carpetas numeradas `01_Documentos`..`10_Comprimidos`), iconos nativos de carpeta Windows/Linux, planificación paralela `rayon` con telemetría en vivo, benchmark de 1,000 archivos y filtros/búsqueda en el Diff. |
+| **v0.4.0** | Siguiente | Enriquecimiento opcional de papers (arXiv/DOI), sincronización de `.bib` y detección de duplicados por hash BLAKE3. |
 | **v0.6.0** | Planeada | Modo Watcher en segundo plano para `~/Downloads` y binario CLI headless para automatización. |
 | **v0.8.0** | Planeada | Instaladores firmados (MSI, `.deb`, `AppImage`) y soporte nativo para macOS Apple Silicon (`.dmg`). |
 | **v1.0.0** | Meta final | Esquema congelado de `reglas.toml`, rendimiento validado en +50,000 archivos y soporte multilingüe. |

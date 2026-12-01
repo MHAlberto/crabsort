@@ -1,5 +1,5 @@
 use crate::error::DomainResult;
-use crate::model::{BatchRecord, FileEntry, FileMetadata, ReleaseInfo};
+use crate::model::{BatchRecord, FileEntry, FileMetadata, FolderIconKind, ReleaseInfo};
 use crate::rules::{ExtractorKind, RulesConfig};
 use std::path::Path;
 use std::sync::Arc;
@@ -36,6 +36,10 @@ pub trait FileSystemPort: Send + Sync {
     fn create_dir_all(&self, path: &Path) -> DomainResult<()>;
     fn move_entry(&self, from: &Path, to: &Path) -> DomainResult<()>;
     fn remove_empty_dir(&self, path: &Path) -> DomainResult<()>;
+    /// Aplica un icono nativo a una carpeta creada (Windows `desktop.ini` / Linux `.directory`).
+    fn apply_folder_icon(&self, _dir: &Path, _icon: FolderIconKind) -> DomainResult<()> {
+        Ok(())
+    }
 }
 
 /// Puerto de salida: persistencia del historial de lotes para Rollback (SQLite).

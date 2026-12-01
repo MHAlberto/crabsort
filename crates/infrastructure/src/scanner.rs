@@ -72,6 +72,11 @@ impl FileScanner for LocalFileScanner {
             }
 
             if file_type.is_file() {
+                if let Some(name) = path.file_name().and_then(|n| n.to_str())
+                    && (name.eq_ignore_ascii_case("desktop.ini") || name == ".directory")
+                {
+                    continue;
+                }
                 let meta = entry.metadata().ok();
                 let size_bytes = meta.as_ref().map_or(0, |m| m.len());
                 let modified_at = meta

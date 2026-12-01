@@ -43,8 +43,8 @@
     <!-- HERO -->
     <section class="shell hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <a class="release-label" href="#historial" id="release-badge">CrapSort v0.1.0 · 100% Rust</a>
-        <h1 id="hero-title">Organizador nativo<br />de archivos y bibliotecas</h1>
+        <a class="release-label" href="#historial" id="release-badge">CrapSort v0.2.0 · 100% Rust</a>
+        <h1 id="hero-title">Organizador nativo<br />para todos tus archivos</h1>
         <p class="lead">
           Ordena archivos de oficina, bibliotecas matemáticas y proyectos de código desde tu equipo.
           Metadatos PDF/Office, reglas declarativas <code>reglas.toml</code>, vista previa
@@ -223,18 +223,18 @@
 
       <div class="timeline">
         <article class="timeline-item">
-          <div class="timeline-dot next"></div>
+          <div class="timeline-dot done"></div>
           <div class="card">
             <div class="card-top">
-              <span class="pill cyan">EN PROGRESO · v0.2.0-dev</span>
-              <span class="mono muted">Mejora continua en main</span>
+              <span class="pill emerald">ACTUAL · v0.2.0</span>
+              <a href="https://github.com/MHAlberto/crabsort/releases/tag/v0.2.0" target="_blank" rel="noopener" class="mono">Release v0.2.0 ↗</a>
             </div>
-            <h3>Filtros en vivo del Diff, borrado de reglas y portal homogeneizado</h3>
+            <h3>Perfil Universal (100+ extensiones), Iconos de Carpeta y Motor Paralelo</h3>
             <ul class="check-list">
-              <li>Barra de búsqueda y filtros por estado (<em>Todos / A mover / Proyectos / Colisiones / Omitidos</em>) en la tabla Diff de la GUI.</li>
-              <li>Eliminación directa de reglas personalizadas desde el Modo Avanzado con guardado automático en <code>reglas.toml</code>.</li>
-              <li>Homogeneización del portal web con modo claro/oscuro, tabla de descargas en vivo desde GitHub Releases y simulador de plantillas.</li>
-              <li>Mascota del cangrejito con escoba en PNG 100% transparente.</li>
+              <li>Nuevo perfil <strong>Universal (Todos los archivos)</strong> con carpetas numeradas limpias (<code>01_Documentos</code> a <code>10_Comprimidos</code>): documentos, ebooks, imágenes/RAW, audio, video/subtítulos, datos/BI/GIS/notebooks, código, 3D/CAD, fuentes e instaladores.</li>
+              <li><strong>Iconos nativos de carpeta</strong> aplicados automáticamente en Windows (<code>desktop.ini</code> + <code>imageres.dll</code>) y Linux (<code>.directory</code> Freedesktop), además de insignias visuales en el HUD.</li>
+              <li><strong>Planificación paralela con Rayon</strong> y telemetría real en vivo (ms de escaneo, archivos/s y MB procesados), validada con benchmark automatizado de 1,000 archivos.</li>
+              <li>Búsqueda y filtros en vivo en el Diff, borrado de reglas en Modo Avanzado y portal web homogeneizado con modo claro/oscuro y simulador interactivo.</li>
             </ul>
           </div>
         </article>
@@ -269,8 +269,8 @@
       </div>
 
       <div class="progress-wrap" aria-label="Progreso hacia v1.0">
-        <div class="progress-bar"><span style="width: 22%"></span></div>
-        <span class="mono muted">22% · v0.1 publicada · trabajando en v0.2</span>
+        <div class="progress-bar"><span style="width: 35%"></span></div>
+        <span class="mono muted">35% · v0.2.0 completada · siguiente: v0.4 Biblioteca Matemática Pro</span>
       </div>
 
       <div class="grid-3">
@@ -279,13 +279,13 @@
           <h3>Fundación Nativa</h3>
           <p>Motor hexagonal 100% Rust, extractores PDF/Office/Regex, Dry-Run + SQLite Rollback, GUI Precision HUD y CI/CD.</p>
         </article>
-        <article class="card roadmap-card active">
-          <div class="card-top"><span class="pill cyan">v0.2 · EN CURSO</span><span class="mono muted">Activa</span></div>
-          <h3>Editor Visual &amp; Filtros</h3>
-          <p>Búsqueda y filtros en el Diff, borrado/gestión de reglas custom, importación/exportación de perfiles TOML/JSON.</p>
+        <article class="card roadmap-card done">
+          <div class="card-top"><span class="pill emerald">v0.2 · HECHA</span><span class="mono muted">100%</span></div>
+          <h3>Universal, Iconos &amp; Velocidad</h3>
+          <p>Perfil Universal (+100 extensiones), iconos nativos de carpeta Windows/Linux, planificación paralela Rayon con telemetría y filtros en vivo.</p>
         </article>
-        <article class="card roadmap-card">
-          <div class="card-top"><span class="pill amber">v0.4 · PLANEADA</span><span class="mono muted">Siguiente</span></div>
+        <article class="card roadmap-card active">
+          <div class="card-top"><span class="pill cyan">v0.4 · SIGUIENTE</span><span class="mono muted">En diseño</span></div>
           <h3>Biblioteca Matemática Pro</h3>
           <p>Enriquecimiento opcional vía arXiv/DOI, generación de <code>.bib</code> sincronizados y deduplicación por hash BLAKE3.</p>
         </article>

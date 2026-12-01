@@ -260,3 +260,52 @@ fn can_remove_custom_rule_from_profile() {
     assert!(office.remove_rule("temp_custom"));
     assert!(office.find_rule_for_extension("tmpext").is_none());
 }
+
+#[test]
+fn universal_profile_covers_all_file_categories_and_folder_icons() {
+    use crapsort_domain::FolderIconKind;
+
+    let config = default_config();
+    let universal = config.profile("universal").expect("perfil universal");
+
+    let sample_exts = [
+        "pdf", "docx", "epub", "cbz", "png", "heic", "raw", "mp3", "flac", "mp4", "mkv", "srt",
+        "parquet", "ipynb", "geojson", "rs", "py", "ts", "stl", "blend", "psd", "ttf", "woff2",
+        "exe", "deb", "iso", "zip", "zst",
+    ];
+    for ext in sample_exts {
+        assert!(
+            universal.find_rule_for_extension(ext).is_some(),
+            "Universal debe cubrir '.{ext}'"
+        );
+    }
+
+    assert_eq!(
+        FolderIconKind::from_category("01_Documentos"),
+        FolderIconKind::Documents
+    );
+    assert_eq!(
+        FolderIconKind::from_category("02_Imagenes"),
+        FolderIconKind::Images
+    );
+    assert_eq!(
+        FolderIconKind::from_category("03_Audio"),
+        FolderIconKind::Audio
+    );
+    assert_eq!(
+        FolderIconKind::from_category("04_Video"),
+        FolderIconKind::Video
+    );
+    assert_eq!(
+        FolderIconKind::from_category("06_Codigo_y_Scripts"),
+        FolderIconKind::Code
+    );
+    assert_eq!(
+        FolderIconKind::from_category("07_Diseno_y_3D"),
+        FolderIconKind::Design3D
+    );
+    assert_eq!(
+        FolderIconKind::from_category("10_Comprimidos"),
+        FolderIconKind::Archives
+    );
+}
