@@ -15,6 +15,14 @@ pub fn main() -> iced::Result {
         ..Default::default()
     };
 
+    // En Linux (Wayland/X11) el app_id enlaza la ventana con crapsort.desktop y su icono del tema.
+    #[cfg(target_os = "linux")]
+    let window_settings = {
+        let mut settings = window_settings;
+        settings.platform_specific.application_id = "crapsort".to_string();
+        settings
+    };
+
     iced::application("CrapSort", CrapSortApp::update, CrapSortApp::view)
         .theme(CrapSortApp::theme)
         .window(window_settings)

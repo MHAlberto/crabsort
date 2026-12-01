@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=CrapSort
+GenericName=File Organizer
+GenericName[es]=Organizador de Archivos
+Comment=Native Rust file, math library, and project organizer
+Comment[es]=Organizador nativo en Rust de archivos, bibliotecas matemáticas y proyectos
+Exec=/usr/bin/crapsort
+Icon=crapsort
+Terminal=false
+Categories=Utility;FileTools;FileManager;
+Keywords=files;organizer;pdf;sort;rust;
+StartupWMClass=crapsort

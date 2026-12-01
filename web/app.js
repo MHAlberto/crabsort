@@ -59,26 +59,32 @@
         if (badge) badge.textContent = `CrapSort ${release.tag_name} · 100% Rust`;
 
         const assets = Array.isArray(release.assets) ? release.assets : [];
-        const winExe = assets.find((a) => a.name.endsWith(".exe"));
+        const winSetup = assets.find((a) => a.name.endsWith("-setup.exe"));
+        const winExe = assets.find((a) => a.name.endsWith(".exe") && !a.name.endsWith("-setup.exe"));
         const winZip = assets.find((a) => a.name.includes("windows") && a.name.endsWith(".zip"));
+        const linuxDeb = assets.find((a) => a.name.endsWith(".deb"));
         const linuxTar = assets.find((a) => a.name.includes("linux") && a.name.endsWith(".tar.gz"));
         const sums = assets.find((a) => a.name.includes("SHA256SUMS"));
 
         const winLinks = document.getElementById("win-links");
         const winSize = document.getElementById("win-size");
-        if (winLinks && (winExe || winZip)) {
+        if (winLinks && (winSetup || winExe || winZip)) {
           const parts = [];
-          if (winExe) parts.push(`<a href="${winExe.browser_download_url}" target="_blank" rel="noopener">Ejecutable (.exe)</a>`);
+          if (winSetup) parts.push(`<a href="${winSetup.browser_download_url}" target="_blank" rel="noopener"><strong>Instalador (.exe)</strong></a>`);
           if (winZip) parts.push(`<a href="${winZip.browser_download_url}" target="_blank" rel="noopener">Portable (.zip)</a>`);
+          if (winExe) parts.push(`<a href="${winExe.browser_download_url}" target="_blank" rel="noopener">Binario (.exe)</a>`);
           winLinks.innerHTML = parts.join(" · ");
-          if (winSize) winSize.textContent = formatMB((winExe || winZip).size);
+          if (winSize) winSize.textContent = formatMB((winSetup || winZip || winExe).size);
         }
 
         const linuxLinks = document.getElementById("linux-links");
         const linuxSize = document.getElementById("linux-size");
-        if (linuxLinks && linuxTar) {
-          linuxLinks.innerHTML = `<a href="${linuxTar.browser_download_url}" target="_blank" rel="noopener">Binario (.tar.gz)</a>`;
-          if (linuxSize) linuxSize.textContent = formatMB(linuxTar.size);
+        if (linuxLinks && (linuxDeb || linuxTar)) {
+          const parts = [];
+          if (linuxDeb) parts.push(`<a href="${linuxDeb.browser_download_url}" target="_blank" rel="noopener"><strong>Paquete (.deb)</strong></a>`);
+          if (linuxTar) parts.push(`<a href="${linuxTar.browser_download_url}" target="_blank" rel="noopener">Binario (.tar.gz)</a>`);
+          linuxLinks.innerHTML = parts.join(" · ");
+          if (linuxSize) linuxSize.textContent = formatMB((linuxDeb || linuxTar).size);
         }
 
         const sumLinks = document.getElementById("sum-links");
@@ -87,12 +93,18 @@
         }
 
         if (primaryBtn) {
-          if (os === "windows" && (winExe || winZip)) {
-            primaryBtn.href = (winExe || winZip).browser_download_url;
-            primaryBtn.textContent = `Descargar ${release.tag_name} para Windows`;
-          } else if (os === "linux" && linuxTar) {
-            primaryBtn.href = linuxTar.browser_download_url;
-            primaryBtn.textContent = `Descargar ${release.tag_name} para Linux`;
+          if (os === "windows" && (winSetup || winExe || winZip)) {
+            const best = winSetup || winExe || winZip;
+            primaryBtn.href = best.browser_download_url;
+            primaryBtn.textContent = winSetup
+              ? `Descargar instalador ${release.tag_name} (Windows)`
+              : `Descargar ${release.tag_name} para Windows`;
+          } else if (os === "linux" && (linuxDeb || linuxTar)) {
+            const best = linuxDeb || linuxTar;
+            primaryBtn.href = best.browser_download_url;
+            primaryBtn.textContent = linuxDeb
+              ? `Descargar paquete .deb ${release.tag_name} (Linux)`
+              : `Descargar ${release.tag_name} para Linux`;
           } else if (primaryBtn.getAttribute("href") && primaryBtn.getAttribute("href").startsWith("http")) {
             primaryBtn.href = release.html_url || FALLBACK_URL;
           }
