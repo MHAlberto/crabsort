@@ -26,6 +26,27 @@ pub enum SidebarMode {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DiffFilter {
+    All,
+    Move,
+    Protected,
+    Collision,
+    Skip,
+}
+
+impl DiffFilter {
+    fn matches(self, action: PlannedAction) -> bool {
+        match self {
+            Self::All => true,
+            Self::Move => action == PlannedAction::Move,
+            Self::Protected => action == PlannedAction::ProtectedProject,
+            Self::Collision => action == PlannedAction::Collision,
+            Self::Skip => action == PlannedAction::Skip,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExtractorChoice {
     PdfMeta,
     OfficeXml,
@@ -96,6 +117,11 @@ pub enum Message {
     RuleRegexChanged(String),
     RuleExtractorChanged(ExtractorChoice),
     AddCustomRuleRequested,
+    DeleteRuleRequested(String),
+
+    // Búsqueda y filtros del Diff (columna central)
+    DiffSearchChanged(String),
+    DiffFilterChanged(DiffFilter),
 
     // Auto-Updater
     UpdateChecked(Option<ReleaseInfo>),
@@ -124,6 +150,10 @@ pub struct CrapSortApp {
     new_rule_template: String,
     new_rule_regex: String,
     new_rule_extractor: ExtractorChoice,
+
+    // Filtros en vivo del Diff
+    diff_search: String,
+    diff_filter: DiffFilter,
 
     // Estado HUD
     busy: bool,
@@ -158,6 +188,8 @@ impl CrapSortApp {
             new_rule_template: "{categoria}/{anio}/{nombre_original}.{ext}".to_string(),
             new_rule_regex: String::new(),
             new_rule_extractor: ExtractorChoice::FilenameRegex,
+            diff_search: String::new(),
+            diff_filter: DiffFilter::All,
             busy: false,
             status_message: "Listo. Selecciona una carpeta para generar el Dry-Run Diff."
                 .to_string(),
@@ -481,6 +513,25 @@ impl CrapSortApp {
                     }
                 }
             }
+            Message::DeleteRuleRequested(rule_id) => {
+                let active_id = self.config.active_profile_id.clone();
+                if let Ok(profile) = self.config.profile_mut(&active_id)
+                    && profile.remove_rule(&rule_id)
+                {
+                    let _ = self.config_repo.save_config(&self.config);
+                    self.status_message = format!("Regla '{rule_id}' eliminada de reglas.toml.");
+                    return self.trigger_scan();
+                }
+                Task::none()
+            }
+            Message::DiffSearchChanged(query) => {
+                self.diff_search = query;
+                Task::none()
+            }
+            Message::DiffFilterChanged(filter) => {
+                self.diff_filter = filter;
+                Task::none()
+            }
             Message::UpdateChecked(info) => {
                 self.available_update = info;
                 Task::none()
@@ -661,6 +712,9 @@ impl CrapSortApp {
                         .style(theme::primary_button)
                         .on_press(Message::AddCustomRuleRequested),
                     horizontal_rule(1),
+                    text(format!("Config: {}", self.config_repo.path().display()))
+                        .size(10)
+                        .color(palette::TEXT_MUTED),
                     text("Reglas cargadas en reglas.toml")
                         .size(11)
                         .color(palette::TEXT_MUTED),
@@ -669,17 +723,27 @@ impl CrapSortApp {
 
                 let mut existing = Column::new().spacing(4);
                 for r in &active.rules {
+                    let rule_id = r.id.clone();
                     existing = existing.push(
                         container(
-                            column![
-                                text(format!("{} → {}", r.extensions.join(", "), r.category))
-                                    .size(11)
-                                    .color(palette::TEXT_PRIMARY),
-                                text(r.destination_template.clone())
-                                    .size(10)
-                                    .color(palette::TEXT_MUTED),
+                            row![
+                                column![
+                                    text(format!("{} → {}", r.extensions.join(", "), r.category))
+                                        .size(11)
+                                        .color(palette::TEXT_PRIMARY),
+                                    text(r.destination_template.clone())
+                                        .size(10)
+                                        .color(palette::TEXT_MUTED),
+                                ]
+                                .spacing(2)
+                                .width(Length::Fill),
+                                button(text("×").size(12))
+                                    .padding([2, 7])
+                                    .style(theme::danger_button)
+                                    .on_press(Message::DeleteRuleRequested(rule_id)),
                             ]
-                            .spacing(2),
+                            .spacing(6)
+                            .align_y(Alignment::Center),
                         )
                         .padding(6)
                         .width(Length::Fill)
@@ -763,12 +827,34 @@ impl CrapSortApp {
         .style(theme::elevated_card);
 
         let metrics: Element<'_, Message> = if let Some(plan) = &self.plan {
-            row![
-                metric_pill("TOTAL", plan.total_count(), palette::TEXT_PRIMARY),
-                metric_pill("A MOVER", plan.movable_count(), palette::EMERALD),
-                metric_pill("PROYECTOS", plan.protected_count(), palette::AMBER),
-                metric_pill("COLISIONES", plan.collision_count(), palette::RED),
-                metric_pill("OMITIDOS", plan.skipped_count(), palette::TEXT_MUTED),
+            let filter_bar = row![
+                text_input(
+                    "Filtrar por archivo, categoría o destino...",
+                    &self.diff_search
+                )
+                .on_input(Message::DiffSearchChanged)
+                .style(theme::hud_input)
+                .size(12)
+                .width(Length::Fill),
+                filter_button("Todos", DiffFilter::All, self.diff_filter),
+                filter_button("Mover", DiffFilter::Move, self.diff_filter),
+                filter_button("Proy.", DiffFilter::Protected, self.diff_filter),
+                filter_button("Colis.", DiffFilter::Collision, self.diff_filter),
+                filter_button("Skip", DiffFilter::Skip, self.diff_filter),
+            ]
+            .spacing(6)
+            .align_y(Alignment::Center);
+
+            column![
+                row![
+                    metric_pill("TOTAL", plan.total_count(), palette::TEXT_PRIMARY),
+                    metric_pill("A MOVER", plan.movable_count(), palette::EMERALD),
+                    metric_pill("PROYECTOS", plan.protected_count(), palette::AMBER),
+                    metric_pill("COLISIONES", plan.collision_count(), palette::RED),
+                    metric_pill("OMITIDOS", plan.skipped_count(), palette::TEXT_MUTED),
+                ]
+                .spacing(8),
+                filter_bar,
             ]
             .spacing(8)
             .into()
@@ -793,16 +879,12 @@ impl CrapSortApp {
         .padding([4, 10]);
 
         let diff_rows: Element<'_, Message> = if let Some(plan) = &self.plan {
+            let query = self.diff_search.trim().to_ascii_lowercase();
             let mut list = Column::new().spacing(6);
             for op in &plan.operations {
-                let is_selected = self.selected_op_id == Some(op.id);
-                let (tag, color) = match op.action {
-                    PlannedAction::Move => ("MOVE", palette::EMERALD),
-                    PlannedAction::ProtectedProject => ("PROYECTO", palette::AMBER),
-                    PlannedAction::Collision => ("COLISIÓN", palette::RED),
-                    PlannedAction::Skip => ("SKIP", palette::TEXT_MUTED),
-                };
-
+                if !self.diff_filter.matches(op.action) {
+                    continue;
+                }
                 let src_name = op
                     .source
                     .file_name()
@@ -814,6 +896,22 @@ impl CrapSortApp {
                     .unwrap_or(&op.destination)
                     .display()
                     .to_string();
+
+                if !query.is_empty()
+                    && !src_name.to_ascii_lowercase().contains(&query)
+                    && !rel_dest.to_ascii_lowercase().contains(&query)
+                    && !op.category.to_ascii_lowercase().contains(&query)
+                {
+                    continue;
+                }
+
+                let is_selected = self.selected_op_id == Some(op.id);
+                let (tag, color) = match op.action {
+                    PlannedAction::Move => ("MOVE", palette::EMERALD),
+                    PlannedAction::ProtectedProject => ("PROYECTO", palette::AMBER),
+                    PlannedAction::Collision => ("COLISIÓN", palette::RED),
+                    PlannedAction::Skip => ("SKIP", palette::TEXT_MUTED),
+                };
 
                 let meta_summary = op
                     .metadata
@@ -1015,6 +1113,14 @@ impl CrapSortApp {
         .style(theme::panel_container)
         .into()
     }
+}
+
+fn filter_button(label: &str, target: DiffFilter, current: DiffFilter) -> Element<'_, Message> {
+    button(text(label).size(11))
+        .padding([5, 8])
+        .style(theme::profile_item_button(current == target))
+        .on_press(Message::DiffFilterChanged(target))
+        .into()
 }
 
 fn metric_pill(label: &str, count: usize, color: iced::Color) -> Element<'_, Message> {

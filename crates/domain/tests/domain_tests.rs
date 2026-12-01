@@ -234,3 +234,29 @@ fn regex_fallback_merges_only_missing_metadata() {
     assert_eq!(existing.author.as_deref(), Some("Terence Tao"));
     assert_eq!(existing.year, Some(2022));
 }
+
+#[test]
+fn can_remove_custom_rule_from_profile() {
+    let mut config = default_config();
+    config
+        .add_custom_rule(
+            "oficina",
+            ExtensionRule {
+                id: "temp_custom".into(),
+                name: "Temporal".into(),
+                extensions: vec!["tmpext".into()],
+                category: "Temp".into(),
+                extractor: ExtractorKind::None,
+                destination_template: "{categoria}/{nombre_original}.{ext}".into(),
+                filename_regex: None,
+                enabled: true,
+                priority: 10,
+            },
+        )
+        .unwrap();
+
+    let office = config.profile_mut("oficina").unwrap();
+    assert!(office.find_rule_for_extension("tmpext").is_some());
+    assert!(office.remove_rule("temp_custom"));
+    assert!(office.find_rule_for_extension("tmpext").is_none());
+}
