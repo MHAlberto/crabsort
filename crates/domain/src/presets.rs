@@ -36,15 +36,16 @@ fn rule(spec: RuleSpec<'_>) -> ExtensionRule {
     }
 }
 
-/// Genera la configuración declarativa inicial (`reglas.toml` por defecto) con taxonomía
-/// limpia y directa (1 nivel de carpetas por tipo de archivo) y personalizable en modo Studio.
+/// Genera la configuración declarativa inicial (`reglas.toml` por defecto) enfocada en
+/// clasificación temática real por metadatos (`PDF/{tema}/`, `EPUB/{tema}/`, `Office/Word/`,
+/// `Office/Excel/`, `Office/PowerPoint/`, etc.) — sin fechas ni años innecesarios.
 pub fn default_config() -> RulesConfig {
     RulesConfig {
-        schema_version: 4,
-        active_profile_id: "oficina".to_string(),
+        schema_version: 5,
+        active_profile_id: "universal".to_string(),
         profiles: vec![
-            oficina_profile(),
             universal_profile(),
+            oficina_profile(),
             biblioteca_matematica_profile(),
             fisica_ciencias_profile(),
             creativos_multimedia_profile(),
@@ -54,145 +55,17 @@ pub fn default_config() -> RulesConfig {
     }
 }
 
-/// Perfil: Oficina — taxonomía sencilla y directa en 1 nivel (`PDF/`, `Word/`, `Excel/`, `PowerPoint/`, `Comprimidos/`, etc.).
-pub fn oficina_profile() -> Profile {
-    let flat = "{categoria}/{nombre_original}.{ext}";
-
-    Profile {
-        id: "oficina".to_string(),
-        name: "Oficina".to_string(),
-        description: "Ordena en carpetas limpias: PDF, Word, Excel, PowerPoint, Comprimidos y más."
-            .to_string(),
-        mode: ProfileMode::Basic,
-        default_template: flat.to_string(),
-        project_markers: default_markers(),
-        protect_projects: true,
-        apply_folder_icons: false,
-        project_template: "Proyectos/{nombre_original}".to_string(),
-        rules: vec![
-            rule(RuleSpec {
-                id: "office_pdf",
-                name: "PDF",
-                extensions: &["pdf", "xps"],
-                category: "PDF",
-                extractor: ExtractorKind::PdfMeta,
-                template: flat,
-                regex: None,
-                priority: 20,
-            }),
-            rule(RuleSpec {
-                id: "office_word",
-                name: "Word y Documentos",
-                extensions: &["docx", "doc", "odt", "rtf", "pages"],
-                category: "Word",
-                extractor: ExtractorKind::OfficeXml,
-                template: flat,
-                regex: None,
-                priority: 18,
-            }),
-            rule(RuleSpec {
-                id: "office_text",
-                name: "Texto y Notas",
-                extensions: &["txt", "md"],
-                category: "Texto",
-                extractor: ExtractorKind::None,
-                template: flat,
-                regex: None,
-                priority: 12,
-            }),
-            rule(RuleSpec {
-                id: "office_excel",
-                name: "Excel y Hojas de Cálculo",
-                extensions: &["xlsx", "xls", "ods", "csv", "tsv", "numbers"],
-                category: "Excel",
-                extractor: ExtractorKind::OfficeXml,
-                template: flat,
-                regex: None,
-                priority: 18,
-            }),
-            rule(RuleSpec {
-                id: "office_ppt",
-                name: "PowerPoint y Presentaciones",
-                extensions: &["pptx", "ppt", "odp", "key"],
-                category: "PowerPoint",
-                extractor: ExtractorKind::OfficeXml,
-                template: flat,
-                regex: None,
-                priority: 18,
-            }),
-            rule(RuleSpec {
-                id: "office_mail",
-                name: "Correo y Contactos",
-                extensions: &["msg", "eml", "ics", "vcf"],
-                category: "Correo y Contactos",
-                extractor: ExtractorKind::None,
-                template: flat,
-                regex: None,
-                priority: 12,
-            }),
-            rule(RuleSpec {
-                id: "office_archives",
-                name: "Comprimidos",
-                extensions: &["zip", "rar", "7z", "tar", "gz", "xz", "zst"],
-                category: "Comprimidos",
-                extractor: ExtractorKind::None,
-                template: flat,
-                regex: None,
-                priority: 10,
-            }),
-            rule(RuleSpec {
-                id: "adv_publishing",
-                name: "Publicación y Matemáticas",
-                extensions: &["typ", "tex", "bib", "epub", "djvu"],
-                category: "Publicacion y Matematicas",
-                extractor: ExtractorKind::None,
-                template: flat,
-                regex: None,
-                priority: 12,
-            }),
-            rule(RuleSpec {
-                id: "adv_data_bi",
-                name: "Datos y BI",
-                extensions: &["sqlite", "db", "parquet", "pbix", "twbx"],
-                category: "Datos y BI",
-                extractor: ExtractorKind::None,
-                template: flat,
-                regex: None,
-                priority: 12,
-            }),
-            rule(RuleSpec {
-                id: "adv_diagrams_cad",
-                name: "Diagramas y CAD",
-                extensions: &["vsdx", "drawio", "dwg", "svg"],
-                category: "Diagramas y CAD",
-                extractor: ExtractorKind::None,
-                template: flat,
-                regex: None,
-                priority: 12,
-            }),
-            rule(RuleSpec {
-                id: "adv_structured_data",
-                name: "Datos Estructurados",
-                extensions: &["xml", "json", "yaml", "yml", "toml"],
-                category: "Datos Estructurados",
-                extractor: ExtractorKind::None,
-                template: flat,
-                regex: None,
-                priority: 10,
-            }),
-        ],
-    }
-}
-
-/// Perfil: Universal — organiza todos los tipos de archivo en carpetas limpias de 1 nivel.
+/// Perfil principal: Todo (Universal) — clasifica PDFs y EPUBs por tema usando metadatos
+/// (`PDF/Matematicas/`, `PDF/Programacion/`, `PDF/Historia/`, `PDF/Otros/`, `EPUB/Literatura/`, ...)
+/// y agrupa Office en `Office/Word/`, `Office/Excel/`, `Office/PowerPoint/`. Cero fechas.
 pub fn universal_profile() -> Profile {
     let flat = "{categoria}/{nombre_original}.{ext}";
+    let by_topic = "{categoria}/{tema}/{nombre_original}.{ext}";
 
     Profile {
         id: "universal".to_string(),
-        name: "Todo (Universal)".to_string(),
-        description: "Distribuye cualquier tipo de archivo en carpetas simples y claras."
-            .to_string(),
+        name: "Biblioteca y Descargas".to_string(),
+        description: "Ordena PDF y EPUB por tema (Matemáticas, Historia, Programación, Literatura, Otros), Office (Word/Excel/PowerPoint) y demás archivos.".to_string(),
         mode: ProfileMode::Basic,
         default_template: flat.to_string(),
         project_markers: default_markers(),
@@ -202,41 +75,51 @@ pub fn universal_profile() -> Profile {
         rules: vec![
             rule(RuleSpec {
                 id: "uni_pdf",
-                name: "PDF y Libros",
-                extensions: &["pdf", "xps", "epub", "djvu", "mobi", "azw3", "cbz", "cbr"],
+                name: "PDF por tema",
+                extensions: &["pdf", "xps"],
                 category: "PDF",
                 extractor: ExtractorKind::PdfMeta,
-                template: flat,
+                template: by_topic,
                 regex: None,
                 priority: 25,
             }),
             rule(RuleSpec {
+                id: "uni_epub",
+                name: "EPUB y Libros por tema",
+                extensions: &["epub", "mobi", "azw3", "djvu", "cbz", "cbr"],
+                category: "EPUB",
+                extractor: ExtractorKind::EpubMeta,
+                template: by_topic,
+                regex: None,
+                priority: 24,
+            }),
+            rule(RuleSpec {
                 id: "uni_word",
-                name: "Word",
+                name: "Office — Word",
                 extensions: &["docx", "doc", "odt", "rtf", "pages"],
                 category: "Word",
                 extractor: ExtractorKind::OfficeXml,
-                template: flat,
+                template: "Office/Word/{nombre_original}.{ext}",
                 regex: None,
                 priority: 22,
             }),
             rule(RuleSpec {
                 id: "uni_excel",
-                name: "Excel",
+                name: "Office — Excel",
                 extensions: &["xlsx", "xls", "ods", "csv", "tsv", "numbers"],
                 category: "Excel",
                 extractor: ExtractorKind::OfficeXml,
-                template: flat,
+                template: "Office/Excel/{nombre_original}.{ext}",
                 regex: None,
                 priority: 22,
             }),
             rule(RuleSpec {
                 id: "uni_ppt",
-                name: "PowerPoint",
+                name: "Office — PowerPoint",
                 extensions: &["pptx", "ppt", "odp", "key"],
                 category: "PowerPoint",
                 extractor: ExtractorKind::OfficeXml,
-                template: flat,
+                template: "Office/PowerPoint/{nombre_original}.{ext}",
                 regex: None,
                 priority: 22,
             }),
@@ -364,17 +247,147 @@ pub fn universal_profile() -> Profile {
     }
 }
 
-/// Perfil: Biblioteca Matemática (libros, papers, apuntes LaTeX/Typst, ebooks).
-pub fn biblioteca_matematica_profile() -> Profile {
-    let math_regex = Some(r"^(?P<autor>[^-_]+?)\s*[-_]\s*(?P<anio>\d{4})\s*[-_]\s*(?P<titulo>.+)$");
+/// Perfil: Oficina — `Office/Word/`, `Office/Excel/`, `Office/PowerPoint/`, `PDF/{tema}/`, `Comprimidos/`, etc.
+pub fn oficina_profile() -> Profile {
+    let flat = "{categoria}/{nombre_original}.{ext}";
 
+    Profile {
+        id: "oficina".to_string(),
+        name: "Oficina".to_string(),
+        description:
+            "Agrupa Office (Word, Excel, PowerPoint), PDF por tema, Comprimidos y Datos sin fechas."
+                .to_string(),
+        mode: ProfileMode::Basic,
+        default_template: flat.to_string(),
+        project_markers: default_markers(),
+        protect_projects: true,
+        apply_folder_icons: false,
+        project_template: "Proyectos/{nombre_original}".to_string(),
+        rules: vec![
+            rule(RuleSpec {
+                id: "office_pdf",
+                name: "PDF por tema",
+                extensions: &["pdf", "xps"],
+                category: "PDF",
+                extractor: ExtractorKind::PdfMeta,
+                template: "PDF/{tema}/{nombre_original}.{ext}",
+                regex: None,
+                priority: 20,
+            }),
+            rule(RuleSpec {
+                id: "office_word",
+                name: "Office — Word",
+                extensions: &["docx", "doc", "odt", "rtf", "pages"],
+                category: "Word",
+                extractor: ExtractorKind::OfficeXml,
+                template: "Office/Word/{nombre_original}.{ext}",
+                regex: None,
+                priority: 18,
+            }),
+            rule(RuleSpec {
+                id: "office_excel",
+                name: "Office — Excel",
+                extensions: &["xlsx", "xls", "ods", "csv", "tsv", "numbers"],
+                category: "Excel",
+                extractor: ExtractorKind::OfficeXml,
+                template: "Office/Excel/{nombre_original}.{ext}",
+                regex: None,
+                priority: 18,
+            }),
+            rule(RuleSpec {
+                id: "office_ppt",
+                name: "Office — PowerPoint",
+                extensions: &["pptx", "ppt", "odp", "key"],
+                category: "PowerPoint",
+                extractor: ExtractorKind::OfficeXml,
+                template: "Office/PowerPoint/{nombre_original}.{ext}",
+                regex: None,
+                priority: 18,
+            }),
+            rule(RuleSpec {
+                id: "office_text",
+                name: "Texto y Notas",
+                extensions: &["txt", "md"],
+                category: "Texto",
+                extractor: ExtractorKind::None,
+                template: flat,
+                regex: None,
+                priority: 12,
+            }),
+            rule(RuleSpec {
+                id: "office_mail",
+                name: "Correo y Contactos",
+                extensions: &["msg", "eml", "ics", "vcf"],
+                category: "Correo y Contactos",
+                extractor: ExtractorKind::None,
+                template: flat,
+                regex: None,
+                priority: 12,
+            }),
+            rule(RuleSpec {
+                id: "office_archives",
+                name: "Comprimidos",
+                extensions: &["zip", "rar", "7z", "tar", "gz", "xz", "zst"],
+                category: "Comprimidos",
+                extractor: ExtractorKind::None,
+                template: flat,
+                regex: None,
+                priority: 10,
+            }),
+            rule(RuleSpec {
+                id: "adv_publishing",
+                name: "Publicación y Libros",
+                extensions: &["typ", "tex", "bib", "epub", "djvu"],
+                category: "Publicacion y Libros",
+                extractor: ExtractorKind::EpubMeta,
+                template: flat,
+                regex: None,
+                priority: 12,
+            }),
+            rule(RuleSpec {
+                id: "adv_data_bi",
+                name: "Datos y BI",
+                extensions: &["sqlite", "db", "parquet", "pbix", "twbx"],
+                category: "Datos y BI",
+                extractor: ExtractorKind::None,
+                template: flat,
+                regex: None,
+                priority: 12,
+            }),
+            rule(RuleSpec {
+                id: "adv_diagrams_cad",
+                name: "Diagramas y CAD",
+                extensions: &["vsdx", "drawio", "dwg", "svg"],
+                category: "Diagramas y CAD",
+                extractor: ExtractorKind::None,
+                template: flat,
+                regex: None,
+                priority: 12,
+            }),
+            rule(RuleSpec {
+                id: "adv_structured_data",
+                name: "Datos Estructurados",
+                extensions: &["xml", "json", "yaml", "yml", "toml"],
+                category: "Datos Estructurados",
+                extractor: ExtractorKind::None,
+                template: flat,
+                regex: None,
+                priority: 10,
+            }),
+        ],
+    }
+}
+
+/// Perfil: Biblioteca Matemática (libros, papers, presentaciones Beamer y apuntes sin fechas).
+pub fn biblioteca_matematica_profile() -> Profile {
     Profile {
         id: "biblioteca_matematica".to_string(),
         name: "Biblioteca Matemática".to_string(),
-        description: "Clasifica libros, papers, presentaciones Beamer y apuntes LaTeX/Typst."
-            .to_string(),
+        description:
+            "Organiza PDFs y EPUBs académicos por tema y tipo (Libros, Artículos, Presentaciones)."
+                .to_string(),
         mode: ProfileMode::Basic,
-        default_template: "{categoria}/{autor}/{anio} - {titulo}.{ext}".to_string(),
+        default_template: "{categoria}/{tema}/{nombre_original}.{ext}".to_string(),
         project_markers: default_markers(),
         protect_projects: true,
         apply_folder_icons: false,
@@ -382,48 +395,47 @@ pub fn biblioteca_matematica_profile() -> Profile {
         rules: vec![
             rule(RuleSpec {
                 id: "math_pdf",
-                name: "PDF Académicos y Libros",
+                name: "PDF Académicos",
                 extensions: &["pdf", "xps"],
                 category: "{tipo_pdf}",
                 extractor: ExtractorKind::PdfMeta,
-                template: "{categoria}/{autor}/{anio} - {titulo}.{ext}",
-                regex: math_regex,
+                template: "{categoria}/{tema}/{nombre_original}.{ext}",
+                regex: None,
                 priority: 20,
             }),
             rule(RuleSpec {
                 id: "math_pub",
-                name: "Publicación y Matemáticas",
+                name: "Publicación y Libros",
                 extensions: &["typ", "tex", "bib", "epub", "djvu", "mobi", "azw3"],
-                category: "Publicacion Matematicas",
-                extractor: ExtractorKind::FilenameRegex,
-                template: "{categoria}/{autor}/{anio} - {titulo}.{ext}",
-                regex: math_regex,
+                category: "Libros y Fuentes",
+                extractor: ExtractorKind::EpubMeta,
+                template: "{categoria}/{tema}/{nombre_original}.{ext}",
+                regex: None,
                 priority: 15,
             }),
             rule(RuleSpec {
                 id: "math_notes",
-                name: "Notas y Markdown",
+                name: "Notas",
                 extensions: &["md", "txt", "rtf", "docx", "odt", "ipynb"],
                 category: "Notas",
                 extractor: ExtractorKind::OfficeXml,
-                template: "{categoria}/{titulo}.{ext}",
-                regex: math_regex,
+                template: "{categoria}/{nombre_original}.{ext}",
+                regex: None,
                 priority: 10,
             }),
         ],
     }
 }
 
-/// Perfil: Física y Ciencias (papers, datasets científicos, simulaciones, notebooks y reportes).
+/// Perfil: Física y Ciencias.
 pub fn fisica_ciencias_profile() -> Profile {
     let flat = "{categoria}/{nombre_original}.{ext}";
 
     Profile {
         id: "fisica_ciencias".to_string(),
         name: "Física y Ciencias".to_string(),
-        description:
-            "Separa papers, datasets (.fits, .h5, .nc), notebooks, manuscritos y gráficas."
-                .to_string(),
+        description: "Separa papers por tema, datasets (.fits, .h5, .nc), notebooks y gráficas."
+            .to_string(),
         mode: ProfileMode::Basic,
         default_template: flat.to_string(),
         project_markers: default_markers(),
@@ -437,13 +449,13 @@ pub fn fisica_ciencias_profile() -> Profile {
                 extensions: &["pdf", "djvu", "epub"],
                 category: "Papers",
                 extractor: ExtractorKind::PdfMeta,
-                template: flat,
+                template: "Papers/{tema}/{nombre_original}.{ext}",
                 regex: None,
                 priority: 25,
             }),
             rule(RuleSpec {
                 id: "sci_datasets",
-                name: "Datasets y Simulaciones",
+                name: "Datasets",
                 extensions: &[
                     "fits", "fit", "h5", "hdf5", "nc", "cdf", "mat", "dat", "csv", "tsv",
                     "parquet", "feather", "arrow", "root", "vtk", "vtu", "sav", "dta", "geojson",
@@ -468,7 +480,7 @@ pub fn fisica_ciencias_profile() -> Profile {
             }),
             rule(RuleSpec {
                 id: "sci_manuscripts",
-                name: "Manuscritos y Lab",
+                name: "Manuscritos",
                 extensions: &["tex", "typ", "bib", "cls", "sty", "docx", "md", "org"],
                 category: "Manuscritos",
                 extractor: ExtractorKind::OfficeXml,
@@ -478,7 +490,7 @@ pub fn fisica_ciencias_profile() -> Profile {
             }),
             rule(RuleSpec {
                 id: "sci_figures",
-                name: "Gráficas y Figuras",
+                name: "Gráficas",
                 extensions: &["svg", "eps", "ps", "png", "tiff", "tif", "jpg", "webp"],
                 category: "Graficas",
                 extractor: ExtractorKind::None,
@@ -490,7 +502,7 @@ pub fn fisica_ciencias_profile() -> Profile {
     }
 }
 
-/// Perfil: Creativos y Multimedia (RAW, diseño gráfico, audio, video, 3D/CAD y fuentes).
+/// Perfil: Creativos y Multimedia.
 pub fn creativos_multimedia_profile() -> Profile {
     let flat = "{categoria}/{nombre_original}.{ext}";
 
@@ -507,7 +519,7 @@ pub fn creativos_multimedia_profile() -> Profile {
         rules: vec![
             rule(RuleSpec {
                 id: "crea_raw",
-                name: "Fotografía y RAW",
+                name: "Fotografía",
                 extensions: &[
                     "raw", "cr2", "nef", "arw", "dng", "png", "jpg", "jpeg", "webp", "heic",
                     "avif", "tiff",
@@ -520,7 +532,7 @@ pub fn creativos_multimedia_profile() -> Profile {
             }),
             rule(RuleSpec {
                 id: "crea_design",
-                name: "Diseño Gráfico",
+                name: "Diseño",
                 extensions: &[
                     "psd", "ai", "xcf", "fig", "svg", "eps", "indd", "afdesign", "afphoto",
                 ],
@@ -580,15 +592,16 @@ pub fn creativos_multimedia_profile() -> Profile {
     }
 }
 
-/// Perfil: Descargas (clasificación directa sin subcarpetas innecesarias).
+/// Perfil: Descargas rápidas (1 nivel plano sin subcarpetas de tema).
 pub fn descargas_profile() -> Profile {
     let flat = "{categoria}/{nombre_original}.{ext}";
 
     Profile {
         id: "descargas".to_string(),
-        name: "Descargas".to_string(),
-        description: "Limpieza directa de descargas mezcladas con protección de proyectos."
-            .to_string(),
+        name: "Descargas (1 nivel)".to_string(),
+        description:
+            "Todo en carpetas simples de un solo nivel: PDF, EPUB, Office, Imágenes, Comprimidos."
+                .to_string(),
         mode: ProfileMode::Basic,
         default_template: flat.to_string(),
         project_markers: default_markers(),
@@ -597,28 +610,34 @@ pub fn descargas_profile() -> Profile {
         project_template: "Proyectos/{nombre_original}".to_string(),
         rules: vec![
             rule(RuleSpec {
-                id: "dl_docs",
-                name: "Documentos",
-                extensions: &[
-                    "pdf", "docx", "doc", "odt", "txt", "md", "epub", "pptx", "typ", "tex",
-                ],
-                category: "Documentos",
+                id: "dl_pdf",
+                name: "PDF",
+                extensions: &["pdf", "xps"],
+                category: "PDF",
                 extractor: ExtractorKind::PdfMeta,
+                template: flat,
+                regex: None,
+                priority: 16,
+            }),
+            rule(RuleSpec {
+                id: "dl_epub",
+                name: "EPUB y Libros",
+                extensions: &["epub", "mobi", "azw3", "djvu", "cbz", "cbr"],
+                category: "EPUB",
+                extractor: ExtractorKind::EpubMeta,
                 template: flat,
                 regex: None,
                 priority: 15,
             }),
             rule(RuleSpec {
-                id: "dl_sheets",
-                name: "Hojas y Datos",
-                extensions: &[
-                    "xlsx", "xls", "csv", "tsv", "parquet", "json", "xml", "sqlite", "db",
-                ],
-                category: "Hojas y Datos",
+                id: "dl_office",
+                name: "Office",
+                extensions: &["docx", "doc", "odt", "xlsx", "xls", "csv", "pptx", "ppt"],
+                category: "Office",
                 extractor: ExtractorKind::OfficeXml,
                 template: flat,
                 regex: None,
-                priority: 12,
+                priority: 14,
             }),
             rule(RuleSpec {
                 id: "dl_installers",
@@ -668,7 +687,7 @@ pub fn descargas_profile() -> Profile {
     }
 }
 
-/// Perfil: Proyectos (agrupación atómica de repositorios y proyectos de código/publicación).
+/// Perfil: Proyectos.
 pub fn proyectos_profile() -> Profile {
     let flat = "{categoria}/{nombre_original}.{ext}";
 

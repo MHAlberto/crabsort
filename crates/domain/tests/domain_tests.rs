@@ -340,3 +340,26 @@ fn physics_science_and_creative_profiles_and_depth_cloning_work() {
             .all(|r| r.destination_template == "{categoria}/{nombre_original}.{ext}")
     );
 }
+
+#[test]
+fn classifies_topics_without_dates_and_falls_back_to_otros() {
+    let cases = [
+        ("Diophantine Equations (L.J. Mordell)", "Matematicas"),
+        ("Computer Systems A Programmers Perspective", "Programacion"),
+        (
+            "A History of Portugal and the Portuguese Empire",
+            "Historia",
+        ),
+        ("Macroeconomics (Olivier Blanchard)", "Economia y Politica"),
+        ("Enciclopedia Visual de la Ecología", "Ciencias"),
+        ("Orgullo y prejuicio (Jane Austen)", "Literatura"),
+        ("New HSK Course 1", "Idiomas y Redaccion"),
+        ("QUI MORITURUS TE SALUTAT", "Otros"),
+    ];
+
+    for (name, expected) in cases {
+        let mut meta = FileMetadata::default();
+        let topic = meta.classify_topic(name);
+        assert_eq!(topic, expected, "Tema incorrecto para '{name}'");
+    }
+}

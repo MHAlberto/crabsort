@@ -59,7 +59,7 @@ fn full_dry_run_inspector_edit_execute_and_rollback_workflow() {
         .unwrap()
         .destination
         .clone();
-    assert!(updated_dest.to_string_lossy().contains("Terence Tao"));
+    assert!(updated_dest.to_string_lossy().contains("Analisis"));
 
     // 4. Ejecutar lote con persistencia en SQLite
     let history = SqliteHistoryRepository::open_in_memory().unwrap();

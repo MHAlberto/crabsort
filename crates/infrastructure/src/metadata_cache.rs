@@ -124,8 +124,11 @@ impl<E: MetadataExtractor> MetadataExtractor for CachedMetadataExtractor<E> {
         kind: ExtractorKind,
         filename_regex: Option<&str>,
     ) -> DomainResult<FileMetadata> {
-        // Solo cachear extractores costosos de I/O (PDF y Office XML)
-        if !matches!(kind, ExtractorKind::PdfMeta | ExtractorKind::OfficeXml) {
+        // Solo cachear extractores costosos de I/O (PDF, EPUB y Office XML)
+        if !matches!(
+            kind,
+            ExtractorKind::PdfMeta | ExtractorKind::EpubMeta | ExtractorKind::OfficeXml
+        ) {
             return self.inner.extract(entry, kind, filename_regex);
         }
 

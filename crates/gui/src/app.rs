@@ -55,14 +55,16 @@ impl DiffFilter {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExtractorChoice {
     PdfMeta,
+    EpubMeta,
     OfficeXml,
     FilenameRegex,
     None,
 }
 
 impl ExtractorChoice {
-    const ALL: [Self; 4] = [
+    const ALL: [Self; 5] = [
         Self::PdfMeta,
+        Self::EpubMeta,
         Self::OfficeXml,
         Self::FilenameRegex,
         Self::None,
@@ -71,6 +73,7 @@ impl ExtractorChoice {
     fn to_kind(self) -> ExtractorKind {
         match self {
             Self::PdfMeta => ExtractorKind::PdfMeta,
+            Self::EpubMeta => ExtractorKind::EpubMeta,
             Self::OfficeXml => ExtractorKind::OfficeXml,
             Self::FilenameRegex => ExtractorKind::FilenameRegex,
             Self::None => ExtractorKind::None,
@@ -82,6 +85,7 @@ impl std::fmt::Display for ExtractorChoice {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::PdfMeta => f.write_str("pdf_meta"),
+            Self::EpubMeta => f.write_str("epub_meta"),
             Self::OfficeXml => f.write_str("office_xml"),
             Self::FilenameRegex => f.write_str("filename_regex"),
             Self::None => f.write_str("none"),
@@ -198,7 +202,7 @@ impl CrapSortApp {
             mascot: icon::mascot_handle(),
             current_view: AppView::Organize,
             customize_tab: CustomizeTab::Structure,
-            theme_mode: ThemeMode::Dark,
+            theme_mode: ThemeMode::Light,
             selected_folder: None,
             plan: None,
             selected_op_id: None,
@@ -831,23 +835,28 @@ impl CrapSortApp {
                 .into();
         };
 
-        // Agrupar por carpeta destino limpia (sin prefijos ni iconos falsos)
+        // Agrupar por ruta de carpeta destino (ej. "PDF / Matematicas", "EPUB / Literatura", "Office / Word")
         let mut folder_groups: BTreeMap<String, (usize, usize)> = BTreeMap::new();
         for op in &plan.operations {
             if op.action == PlannedAction::Skip {
                 continue;
             }
-            let top_folder = if op.action == PlannedAction::ProtectedProject {
+            let folder_label = if op.action == PlannedAction::ProtectedProject {
                 "Proyectos protegidos".to_string()
             } else {
                 op.destination
-                    .strip_prefix(&plan.root_dir)
-                    .ok()
-                    .and_then(|rel| rel.components().next())
-                    .map(|c| c.as_os_str().to_string_lossy().to_string())
+                    .parent()
+                    .and_then(|p| p.strip_prefix(&plan.root_dir).ok())
+                    .map(|rel| {
+                        rel.components()
+                            .map(|c| c.as_os_str().to_string_lossy().to_string())
+                            .collect::<Vec<_>>()
+                            .join(" / ")
+                    })
+                    .filter(|s| !s.is_empty())
                     .unwrap_or_else(|| op.category.clone())
             };
-            let entry = folder_groups.entry(top_folder).or_insert((0, 0));
+            let entry = folder_groups.entry(folder_label).or_insert((0, 0));
             if op.action == PlannedAction::Move {
                 entry.0 += 1;
             } else if op.action == PlannedAction::ProtectedProject {
@@ -992,31 +1001,31 @@ impl CrapSortApp {
 
                 let depth_controls = column![
                     horizontal_rule(1),
-                    text("Niveles de carpetas").size(12).color(t.muted),
+                    text("Estructura de carpetas").size(12).color(t.muted),
                     row![
+                        button(text("Por tema").size(11))
+                            .width(Length::Fill)
+                            .padding([6, 8])
+                            .style(theme::secondary_button(mode))
+                            .on_press(Message::ApplyDepthPreset(FolderDepthPreset::ByTopic)),
                         button(text("1 nivel").size(11))
                             .width(Length::Fill)
                             .padding([6, 8])
                             .style(theme::secondary_button(mode))
                             .on_press(Message::ApplyDepthPreset(FolderDepthPreset::Flat)),
+                    ]
+                    .spacing(6),
+                    row![
+                        button(text("Por autor").size(11))
+                            .width(Length::Fill)
+                            .padding([6, 8])
+                            .style(theme::secondary_button(mode))
+                            .on_press(Message::ApplyDepthPreset(FolderDepthPreset::ByAuthor)),
                         button(text("Por año").size(11))
                             .width(Length::Fill)
                             .padding([6, 8])
                             .style(theme::secondary_button(mode))
                             .on_press(Message::ApplyDepthPreset(FolderDepthPreset::ByYear)),
-                    ]
-                    .spacing(6),
-                    row![
-                        button(text("Año / Mes").size(11))
-                            .width(Length::Fill)
-                            .padding([6, 8])
-                            .style(theme::secondary_button(mode))
-                            .on_press(Message::ApplyDepthPreset(FolderDepthPreset::ByYearMonth)),
-                        button(text("Autor / Año").size(11))
-                            .width(Length::Fill)
-                            .padding([6, 8])
-                            .style(theme::secondary_button(mode))
-                            .on_press(Message::ApplyDepthPreset(FolderDepthPreset::ByAuthorYear)),
                     ]
                     .spacing(6),
                     button(text("+ Clonar perfil").size(12))

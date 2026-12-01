@@ -1,11 +1,11 @@
 use iced::widget::{button, container, text_input};
 use iced::{Background, Border, Color, Theme};
 
-/// Paleta cromática unificada (Oscuro Precision HUD y Claro Clean Studio).
+/// Paleta editorial homogeneizada con CrabPDF (Papel cálido + Verde bosque / Bosque nocturno + Salvia).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ThemeMode {
-    Dark,
     Light,
+    Dark,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -26,31 +26,31 @@ pub struct Tokens {
 impl ThemeMode {
     pub const fn tokens(self) -> Tokens {
         match self {
-            Self::Dark => Tokens {
-                bg: Color::from_rgb(0.047, 0.055, 0.071),       // #0C0E12
-                panel: Color::from_rgb(0.078, 0.094, 0.125),    // #141820
-                elevated: Color::from_rgb(0.106, 0.129, 0.173), // #1B212C
-                border: Color::from_rgb(0.145, 0.173, 0.220),   // #252C38
-                text: Color::from_rgb(0.918, 0.937, 0.961),     // #EAEFF5
-                muted: Color::from_rgb(0.553, 0.600, 0.675),    // #8D99AC
-                accent: Color::from_rgb(0.0, 0.878, 0.980),     // #00E0FA
-                accent_ink: Color::from_rgb(0.043, 0.051, 0.063),
-                emerald: Color::from_rgb(0.063, 0.725, 0.506), // #10B981
-                amber: Color::from_rgb(0.961, 0.620, 0.043),   // #F59E0B
-                red: Color::from_rgb(0.937, 0.267, 0.267),     // #EF4444
-            },
             Self::Light => Tokens {
-                bg: Color::from_rgb(0.965, 0.973, 0.984),       // #F6F8FB
-                panel: Color::from_rgb(1.0, 1.0, 1.0),          // #FFFFFF
-                elevated: Color::from_rgb(0.949, 0.961, 0.976), // #F2F5F9
-                border: Color::from_rgb(0.867, 0.894, 0.925),   // #DDE4EC
-                text: Color::from_rgb(0.067, 0.098, 0.165),     // #11192A
-                muted: Color::from_rgb(0.388, 0.447, 0.529),    // #637287
-                accent: Color::from_rgb(0.008, 0.518, 0.780),   // #0284C7
-                accent_ink: Color::from_rgb(1.0, 1.0, 1.0),
-                emerald: Color::from_rgb(0.020, 0.588, 0.412), // #059669
-                amber: Color::from_rgb(0.851, 0.467, 0.024),   // #D97706
-                red: Color::from_rgb(0.863, 0.149, 0.149),     // #DC2626
+                bg: Color::from_rgb(0.984, 0.980, 0.965), // #FBFAF6 (paper)
+                panel: Color::from_rgb(0.941, 0.953, 0.922), // #F0F3EB (surface)
+                elevated: Color::from_rgb(1.0, 1.0, 1.0), // #FFFFFF
+                border: Color::from_rgb(0.839, 0.867, 0.827), // #D6DDD3 (line)
+                text: Color::from_rgb(0.125, 0.208, 0.176), // #20352D (ink)
+                muted: Color::from_rgb(0.314, 0.380, 0.345), // #506158 (muted)
+                accent: Color::from_rgb(0.137, 0.341, 0.282), // #235748 (forest button)
+                accent_ink: Color::from_rgb(1.0, 1.0, 1.0), // #FFFFFF
+                emerald: Color::from_rgb(0.125, 0.408, 0.310), // #20684F
+                amber: Color::from_rgb(0.706, 0.482, 0.169), // #B47B2B
+                red: Color::from_rgb(0.773, 0.224, 0.224), // #C53939
+            },
+            Self::Dark => Tokens {
+                bg: Color::from_rgb(0.094, 0.145, 0.125), // #182520 (dark paper)
+                panel: Color::from_rgb(0.125, 0.180, 0.153), // #202E27 (dark surface)
+                elevated: Color::from_rgb(0.161, 0.227, 0.192), // #293A31 (elevated moss)
+                border: Color::from_rgb(0.251, 0.325, 0.290), // #40534A (dark line)
+                text: Color::from_rgb(0.941, 0.945, 0.906), // #F0F1E7 (dark ink)
+                muted: Color::from_rgb(0.690, 0.753, 0.714), // #B0C0B6 (dark muted)
+                accent: Color::from_rgb(0.722, 0.878, 0.784), // #B8E0C8 (sage button)
+                accent_ink: Color::from_rgb(0.094, 0.173, 0.137), // #182C23
+                emerald: Color::from_rgb(0.663, 0.839, 0.733), // #A9D6BB
+                amber: Color::from_rgb(0.847, 0.675, 0.404), // #D8AC67 (warm gold)
+                red: Color::from_rgb(0.898, 0.451, 0.451), // #E57373
             },
         }
     }
@@ -59,8 +59,8 @@ impl ThemeMode {
         let t = self.tokens();
         Theme::custom(
             match self {
-                Self::Dark => "CrapSort Oscuro".to_string(),
-                Self::Light => "CrapSort Claro".to_string(),
+                Self::Light => "CrapSort Papel".to_string(),
+                Self::Dark => "CrapSort Bosque".to_string(),
             },
             iced::theme::Palette {
                 background: t.bg,
@@ -131,10 +131,10 @@ pub fn elevated_card(mode: ThemeMode) -> impl Fn(&Theme) -> container::Style {
 
 pub fn badge_container(accent: Color) -> impl Fn(&Theme) -> container::Style {
     move |_theme: &Theme| container::Style {
-        background: Some(Background::Color(Color { a: 0.12, ..accent })),
+        background: Some(Background::Color(Color { a: 0.14, ..accent })),
         text_color: Some(accent),
         border: Border {
-            color: Color { a: 0.35, ..accent },
+            color: Color { a: 0.38, ..accent },
             width: 1.0,
             radius: 5.0.into(),
         },
@@ -203,9 +203,9 @@ pub fn danger_button(mode: ThemeMode) -> impl Fn(&Theme, button::Status) -> butt
     let t = mode.tokens();
     move |_theme: &Theme, status: button::Status| {
         let bg = match status {
-            button::Status::Hovered => Color { a: 0.24, ..t.red },
+            button::Status::Hovered => Color { a: 0.22, ..t.red },
             button::Status::Disabled => t.panel,
-            _ => Color { a: 0.12, ..t.red },
+            _ => Color { a: 0.11, ..t.red },
         };
         button::Style {
             background: Some(Background::Color(bg)),
@@ -214,7 +214,7 @@ pub fn danger_button(mode: ThemeMode) -> impl Fn(&Theme, button::Status) -> butt
                 _ => t.red,
             },
             border: Border {
-                color: Color { a: 0.42, ..t.red },
+                color: Color { a: 0.40, ..t.red },
                 width: 1.0,
                 radius: 7.0.into(),
             },
@@ -231,7 +231,7 @@ pub fn selectable_item(
     move |_theme: &Theme, status: button::Status| {
         let bg = if active {
             Color {
-                a: 0.12,
+                a: 0.14,
                 ..t.accent
             }
         } else if matches!(status, button::Status::Hovered) {

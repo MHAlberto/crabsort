@@ -1,3 +1,4 @@
+use crate::epub::extract_epub_metadata;
 use crate::office::extract_office_metadata;
 use crate::pdf::extract_pdf_metadata;
 use crapsort_domain::{
@@ -5,8 +6,8 @@ use crapsort_domain::{
     extract_from_filename_regex,
 };
 
-/// Adaptador compuesto de extracción de metadatos que delega según `ExtractorKind`
-/// y aplica el respaldo de `filename_regex` cuando faltan campos embebidos.
+/// Adaptador compuesto de extracción de metadatos (PDF, EPUB, Office XML y Regex)
+/// que además clasifica la temática/materia (`{tema}`) a partir de metadatos + nombre.
 #[derive(Debug, Default, Clone)]
 pub struct CompositeMetadataExtractor;
 
@@ -26,8 +27,14 @@ impl MetadataExtractor for CompositeMetadataExtractor {
         let mut metadata = match kind {
             ExtractorKind::PdfMeta => {
                 if entry.extension.as_deref() == Some("pdf") {
-                    // Si un PDF está corrupto o protegido, degradamos suavemente al fallback
                     extract_pdf_metadata(&entry.path).unwrap_or_default()
+                } else {
+                    FileMetadata::default()
+                }
+            }
+            ExtractorKind::EpubMeta => {
+                if entry.extension.as_deref() == Some("epub") {
+                    extract_epub_metadata(&entry.path).unwrap_or_default()
                 } else {
                     FileMetadata::default()
                 }
@@ -49,12 +56,19 @@ impl MetadataExtractor for CompositeMetadataExtractor {
             ExtractorKind::None => FileMetadata::default(),
         };
 
-        // Aplicar regex de respaldo cuando el extractor principal dejó campos vacíos
         if !matches!(kind, ExtractorKind::FilenameRegex | ExtractorKind::None)
             && let Some(pattern) = filename_regex
             && let Ok(fallback) = extract_from_filename_regex(pattern, &entry.stem)
         {
             metadata.merge_fallback(fallback);
+        }
+
+        // Clasificación temática sin fechas (Title + Subject + Keywords + Author + nombre)
+        if matches!(
+            kind,
+            ExtractorKind::PdfMeta | ExtractorKind::EpubMeta | ExtractorKind::OfficeXml
+        ) {
+            metadata.classify_topic(&entry.stem);
         }
 
         Ok(metadata)

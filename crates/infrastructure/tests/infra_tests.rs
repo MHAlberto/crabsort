@@ -247,3 +247,45 @@ fn sqlite_metadata_cache_avoids_reextracting_unchanged_files() {
         "El segundo escaneo debe leer de SQLite"
     );
 }
+
+#[test]
+fn extracts_epub_metadata_from_container_and_opf() {
+    use crapsort_infrastructure::extract_epub_metadata;
+
+    let dir = tempdir().unwrap();
+    let epub_path = dir.path().join("orgullo.epub");
+
+    let file = fs::File::create(&epub_path).unwrap();
+    let mut zip = ZipWriter::new(file);
+    zip.start_file("META-INF/container.xml", SimpleFileOptions::default())
+        .unwrap();
+    zip.write_all(
+        br#"<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>"#,
+    )
+    .unwrap();
+    zip.start_file("OEBPS/content.opf", SimpleFileOptions::default())
+        .unwrap();
+    zip.write_all(
+        r#"<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:title>Orgullo y prejuicio</dc:title>
+    <dc:creator>Jane Austen</dc:creator>
+    <dc:subject>Literatura Clásica</dc:subject>
+  </metadata>
+</package>"#
+            .as_bytes(),
+    )
+    .unwrap();
+    zip.finish().unwrap();
+
+    let mut meta = extract_epub_metadata(&epub_path).expect("extracción EPUB");
+    assert_eq!(meta.title.as_deref(), Some("Orgullo y prejuicio"));
+    assert_eq!(meta.author.as_deref(), Some("Jane Austen"));
+    assert_eq!(meta.classify_topic("orgullo"), "Literatura");
+}

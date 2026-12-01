@@ -10,6 +10,7 @@
 //! - Auto-Updater contra GitHub Releases API
 
 pub mod config_store;
+pub mod epub;
 pub mod extractor;
 pub mod fs;
 pub mod metadata_cache;
@@ -20,6 +21,7 @@ pub mod sqlite;
 pub mod updater;
 
 pub use config_store::TomlConfigRepository;
+pub use epub::{extract_epub_metadata, parse_opf_xml};
 pub use extractor::CompositeMetadataExtractor;
 pub use fs::LocalFileSystem;
 pub use metadata_cache::CachedMetadataExtractor;

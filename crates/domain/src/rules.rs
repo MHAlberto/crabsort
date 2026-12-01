@@ -19,33 +19,34 @@ pub const DEFAULT_PROJECT_MARKERS: &[&str] = &[
 #[serde(rename_all = "snake_case")]
 pub enum ExtractorKind {
     PdfMeta,
+    EpubMeta,
     OfficeXml,
     FilenameRegex,
     #[default]
     None,
 }
 
-/// Nivel de profundidad/diseño de carpetas que el usuario puede aplicar en 1 clic desde Studio.
+/// Nivel de profundidad/diseño de carpetas que el usuario puede aplicar en 1 clic desde Personalizar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FolderDepthPreset {
     /// 1 nivel: `{categoria}/{nombre_original}.{ext}`
     Flat,
-    /// 2 niveles: `{categoria}/{anio}/{nombre_original}.{ext}`
+    /// Por tema: `{categoria}/{tema}/{nombre_original}.{ext}`
+    ByTopic,
+    /// Por autor: `{categoria}/{autor}/{titulo}.{ext}`
+    ByAuthor,
+    /// Por año: `{categoria}/{anio}/{nombre_original}.{ext}`
     ByYear,
-    /// 3 niveles: `{categoria}/{anio}/{mes}/{nombre_original}.{ext}`
-    ByYearMonth,
-    /// Académico: `{categoria}/{autor}/{anio} - {titulo}.{ext}`
-    ByAuthorYear,
 }
 
 impl FolderDepthPreset {
     pub const fn template(self) -> &'static str {
         match self {
             Self::Flat => "{categoria}/{nombre_original}.{ext}",
+            Self::ByTopic => "{categoria}/{tema}/{nombre_original}.{ext}",
+            Self::ByAuthor => "{categoria}/{autor}/{titulo}.{ext}",
             Self::ByYear => "{categoria}/{anio}/{nombre_original}.{ext}",
-            Self::ByYearMonth => "{categoria}/{anio}/{mes}/{nombre_original}.{ext}",
-            Self::ByAuthorYear => "{categoria}/{autor}/{anio} - {titulo}.{ext}",
         }
     }
 }

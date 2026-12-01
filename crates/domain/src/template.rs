@@ -177,9 +177,16 @@ pub fn render_destination_path(
         .unwrap_or_else(|| "00".to_string());
 
     let ext = entry.extension.as_deref().unwrap_or_default().to_string();
+    let topic = metadata
+        .topic
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or("Otros")
+        .to_string();
 
     let mut tokens: BTreeMap<String, String> = BTreeMap::new();
     tokens.insert("categoria".into(), effective_category);
+    tokens.insert("tema".into(), topic);
     tokens.insert("tipo_pdf".into(), pdf_label.clone());
     tokens.insert("subcategoria".into(), pdf_label);
     tokens.insert("autor".into(), author);
