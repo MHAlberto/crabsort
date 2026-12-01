@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Arquitectura | CrapSort</title>
+  <meta name="description" content="Arquitectura Hexagonal + Iced MVU de CrapSort: crates desacoplados, planificación paralela con Rayon, iconos de carpeta y benchmarks reales." />
+  <link rel="icon" type="image/png" href="../assets/crapsort-mascot.png" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script src="../app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="../" aria-label="CrapSort, inicio">
+        <img src="../assets/crapsort-mascot.png" width="38" height="38" alt="Mascota de CrapSort" />
+        <span>CrapSort</span>
+      </a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a href="../">Inicio</a>
+        <a href="../descargas/">Descargas</a>
+        <a href="./" aria-current="page">Arquitectura</a>
+        <a href="../simulador/">Simulador</a>
+        <a href="../historial/">Historial</a>
+        <a href="../roadmap/">Roadmap</a>
+      </nav>
+      <div class="masthead-tools">
+        <a href="https://mhalberto.github.io/crabpdf/" target="_blank" rel="noopener" class="sibling-link">CrabPDF</a>
+        <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener">GitHub</a>
+        <button type="button" class="theme-button" id="theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+    <section class="shell page-hero">
+      <span class="kicker">02 // INGENIERÍA EN RUST</span>
+      <h1>Arquitectura Hexagonal + Iced MVU</h1>
+      <p class="lead">Cuatro crates aislados en un Cargo Workspace (<code>edition = "2024"</code>) con dominio 100% puro, planificación paralela y cero extensiones hardcodeadas.</p>
+    </section>
+
+    <section class="shell section">
+      <div class="grid-4">
+        <article class="card">
+          <span class="pill cyan">DOMAIN</span>
+          <h3>Núcleo 100% Puro</h3>
+          <p>Entidades, reglas TOML/JSON, sanitización cross-platform, clasificación PDF, tipos de icono de carpeta y puertos (traits).</p>
+        </article>
+        <article class="card">
+          <span class="pill emerald">APPLICATION</span>
+          <h3>Dry-Run Paralelo &amp; Rollback</h3>
+          <p>Planificación con <code>rayon</code>, detección determinista de colisiones, telemetría real y reversión exacta en orden inverso.</p>
+        </article>
+        <article class="card">
+          <span class="pill amber">INFRASTRUCTURE</span>
+          <h3>Adaptadores Reales</h3>
+          <p><code>lopdf</code> (UTF-16BE + MediaBox), Office XML, escáner con protección de proyectos, iconos nativos, SQLite y Auto-Updater.</p>
+        </article>
+        <article class="card">
+          <span class="pill cyan">GUI</span>
+          <h3>Precision HUD (Iced)</h3>
+          <p>MVU de 3 columnas con perfiles, filtros en vivo, Inspector editable de metadatos y operaciones asíncronas <code>Task::perform</code>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="shell section">
+      <div class="section-head">
+        <span class="kicker">PERFIL UNIVERSAL v0.2</span>
+        <h2>Diseño de carpetas numeradas e iconos nativos</h2>
+        <p>Cada categoría recibe un icono nativo del sistema (<code>desktop.ini</code> + <code>imageres.dll</code> en Windows, <code>.directory</code> Freedesktop en Linux).</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="download-table">
+          <thead>
+            <tr>
+              <th>Carpeta</th>
+              <th>Insignia HUD</th>
+              <th>Icono Linux / Windows</th>
+              <th>Extensiones cubiertas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">00_Proyectos</td><td class="mono">[PRJ]</td><td class="muted">folder-development / imageres -185</td><td class="muted"><code>.git</code>, <code>Cargo.toml</code>, <code>pyproject.toml</code>, <code>package.json</code>, <code>main.typ</code>, <code>main.tex</code></td></tr>
+            <tr><td class="mono">01_Documentos</td><td class="mono">[DOC]</td><td class="muted">folder-documents / imageres -112</td><td class="muted"><code>pdf</code>, <code>docx</code>, <code>xlsx</code>, <code>pptx</code>, <code>typ</code>, <code>tex</code>, <code>epub</code>, <code>cbz</code>, <code>md</code>, <code>eml</code></td></tr>
+            <tr><td class="mono">02_Imagenes</td><td class="mono">[IMG]</td><td class="muted">folder-pictures / imageres -113</td><td class="muted"><code>png</code>, <code>jpg</code>, <code>webp</code>, <code>heic</code>, <code>avif</code>, <code>svg</code>, <code>raw</code>, <code>cr2</code>, <code>nef</code>, <code>dng</code></td></tr>
+            <tr><td class="mono">03_Audio</td><td class="mono">[AUD]</td><td class="muted">folder-music / imageres -108</td><td class="muted"><code>mp3</code>, <code>flac</code>, <code>wav</code>, <code>ogg</code>, <code>m4a</code>, <code>aac</code>, <code>opus</code>, <code>midi</code></td></tr>
+            <tr><td class="mono">04_Video</td><td class="mono">[VID]</td><td class="muted">folder-videos / imageres -189</td><td class="muted"><code>mp4</code>, <code>mkv</code>, <code>mov</code>, <code>webm</code>, <code>avi</code>, <code>srt</code>, <code>vtt</code>, <code>ass</code></td></tr>
+            <tr><td class="mono">05_Datos_y_BI</td><td class="mono">[DAT]</td><td class="muted">folder-database / imageres -112</td><td class="muted"><code>sqlite</code>, <code>parquet</code>, <code>ipynb</code>, <code>pbix</code>, <code>twbx</code>, <code>geojson</code>, <code>json</code>, <code>yaml</code>, <code>toml</code></td></tr>
+            <tr><td class="mono">06_Codigo_y_Scripts</td><td class="mono">[DEV]</td><td class="muted">folder-development / imageres -185</td><td class="muted"><code>rs</code>, <code>py</code>, <code>ts</code>, <code>js</code>, <code>c</code>, <code>cpp</code>, <code>go</code>, <code>java</code>, <code>sh</code>, <code>ps1</code>, <code>sql</code></td></tr>
+            <tr><td class="mono">07_Diseno_y_3D</td><td class="mono">[3D]</td><td class="muted">folder-drawing / imageres -113</td><td class="muted"><code>stl</code>, <code>obj</code>, <code>glb</code>, <code>blend</code>, <code>step</code>, <code>dwg</code>, <code>psd</code>, <code>fig</code>, <code>drawio</code></td></tr>
+            <tr><td class="mono">08_Fuentes</td><td class="mono">[FNT]</td><td class="muted">folder-templates / imageres -112</td><td class="muted"><code>ttf</code>, <code>otf</code>, <code>woff</code>, <code>woff2</code></td></tr>
+            <tr><td class="mono">09_Paquetes_e_Instaladores</td><td class="mono">[PKG]</td><td class="muted">folder-download / imageres -184</td><td class="muted"><code>exe</code>, <code>msi</code>, <code>deb</code>, <code>rpm</code>, <code>appimage</code>, <code>dmg</code>, <code>iso</code>, <code>apk</code></td></tr>
+            <tr><td class="mono">10_Comprimidos</td><td class="mono">[ZIP]</td><td class="muted">folder-tar / imageres -174</td><td class="muted"><code>zip</code>, <code>rar</code>, <code>7z</code>, <code>tar</code>, <code>gz</code>, <code>xz</code>, <code>zst</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="shell section">
+      <div class="section-head">
+        <span class="kicker">TELEMETRÍA REAL</span>
+        <h2>Benchmark automatizado (1,000 archivos mixtos)</h2>
+        <p>Medido en <code>crates/application/tests/perf_tests.rs</code> (perfil <code>debug</code> en Windows x64).</p>
+      </div>
+      <div class="grid-4">
+        <article class="card"><span class="pill cyan">ESCANEO</span><h3>3 ms</h3><p>Descubrimiento recursivo con detección de marcadores de proyecto.</p></article>
+        <article class="card"><span class="pill emerald">PLAN PARALELO</span><h3>193 ms</h3><p><strong>5,082 archivos/s</strong> con <code>rayon</code> y detección de colisiones.</p></article>
+        <article class="card"><span class="pill amber">EJECUCIÓN + ICONOS</span><h3>1,284 ms</h3><p>1,000 movimientos atómicos + iconos nativos + transacción SQLite.</p></article>
+        <article class="card"><span class="pill cyan">ROLLBACK SQLITE</span><h3>1,258 ms</h3><p>Restauración exacta en orden inverso y limpieza de carpetas vacías.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>CrapSort · Hecho 100% en Rust por <a href="https://github.com/MHAlberto" target="_blank" rel="noopener">MHAlberto</a></span>
+      <span><a href="../">Inicio</a> · <a href="../descargas/">Descargas</a> · <a href="../simulador/">Simulador</a></span>
+    </div>
+  </footer>
+</body>
+</html>

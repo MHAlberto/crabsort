@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Roadmap v0.1 → v1.0 | CrapSort</title>
+  <meta name="description" content="Hoja de ruta de CrapSort desde la versión 0.1 hasta el lanzamiento estable 1.0." />
+  <link rel="icon" type="image/png" href="../assets/crapsort-mascot.png" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script src="../app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="../" aria-label="CrapSort, inicio">
+        <img src="../assets/crapsort-mascot.png" width="38" height="38" alt="Mascota de CrapSort" />
+        <span>CrapSort</span>
+      </a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a href="../">Inicio</a>
+        <a href="../descargas/">Descargas</a>
+        <a href="../arquitectura/">Arquitectura</a>
+        <a href="../simulador/">Simulador</a>
+        <a href="../historial/">Historial</a>
+        <a href="./" aria-current="page">Roadmap</a>
+      </nav>
+      <div class="masthead-tools">
+        <a href="https://mhalberto.github.io/crabpdf/" target="_blank" rel="noopener" class="sibling-link">CrabPDF</a>
+        <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener">GitHub</a>
+        <button type="button" class="theme-button" id="theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+    <section class="shell page-hero">
+      <span class="kicker">05 // HOJA DE RUTA v0.1 → v1.0</span>
+      <h1>Camino hacia CrapSort 1.0</h1>
+      <p class="lead">Evolución incremental y medida para construir el organizador de archivos nativo más rápido y seguro en Rust.</p>
+    </section>
+
+    <section class="shell section">
+      <div class="progress-wrap" aria-label="Progreso hacia v1.0">
+        <div class="progress-bar"><span style="width: 35%"></span></div>
+        <span class="mono muted">35% completado · v0.2.0 publicada · siguiente hito: v0.4</span>
+      </div>
+
+      <div class="grid-3">
+        <article class="card roadmap-card done">
+          <div class="card-top"><span class="pill emerald">v0.1 · COMPLETADA</span><span class="mono muted">100%</span></div>
+          <h3>Fundación Nativa</h3>
+          <p>Motor hexagonal 100% Rust, extractores PDF/Office/Regex, Dry-Run + SQLite Rollback, GUI Precision HUD y CI/CD en GitHub Actions.</p>
+        </article>
+
+        <article class="card roadmap-card done">
+          <div class="card-top"><span class="pill emerald">v0.2 · COMPLETADA</span><span class="mono muted">100%</span></div>
+          <h3>Universal, Iconos &amp; Velocidad</h3>
+          <p>Perfil Universal (+100 extensiones en carpetas numeradas), iconos nativos Windows/Linux, planificación paralela Rayon con telemetría y filtros en vivo.</p>
+        </article>
+
+        <article class="card roadmap-card active">
+          <div class="card-top"><span class="pill cyan">v0.4 · SIGUIENTE</span><span class="mono muted">En diseño</span></div>
+          <h3>Biblioteca Matemática Pro &amp; BLAKE3</h3>
+          <p>Deduplicación ultrarrápida con hash BLAKE3, caché de directorios para ejecución &lt;300 ms, enriquecimiento opcional arXiv/DOI y generación de <code>.bib</code>.</p>
+        </article>
+
+        <article class="card roadmap-card">
+          <div class="card-top"><span class="pill amber">v0.6 · PLANEADA</span><span class="mono muted">Diseño</span></div>
+          <h3>Watcher &amp; CLI Headless</h3>
+          <p>Binario CLI para automatización/scripts, vigilancia en segundo plano de <code>~/Downloads</code> con notificaciones y reglas por tamaño/antigüedad.</p>
+        </article>
+
+        <article class="card roadmap-card">
+          <div class="card-top"><span class="pill amber">v0.8 · PLANEADA</span><span class="mono muted">Diseño</span></div>
+          <h3>Instaladores Nativos y macOS</h3>
+          <p>Instaladores MSI/InnoSetup en Windows, <code>.deb</code> y <code>AppImage</code> en Linux, compilación nativa Apple Silicon (DMG) e íconos embebidos.</p>
+        </article>
+
+        <article class="card roadmap-card">
+          <div class="card-top"><span class="pill cyan">v1.0 · META FINAL</span><span class="mono muted">Estable</span></div>
+          <h3>Lanzamiento Estable 1.0</h3>
+          <p>Esquema congelado de <code>reglas.toml</code>, benchmarks en +50,000 archivos, auditoría de seguridad y soporte multilingüe completo.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>CrapSort · Hecho 100% en Rust por <a href="https://github.com/MHAlberto" target="_blank" rel="noopener">MHAlberto</a></span>
+      <span><a href="../">Inicio</a> · <a href="../historial/">Historial</a> · <a href="../descargas/">Descargas</a></span>
+    </div>
+  </footer>
+</body>
+</html>

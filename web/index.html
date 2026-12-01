@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CrapSort | Organizador nativo de archivos en Rust</title>
-  <meta name="description" content="Descarga CrapSort para Windows y Linux. Organiza documentos de oficina, bibliotecas matemáticas y proyectos de código con Dry-Run, reglas TOML y Rollback SQLite." />
+  <meta name="description" content="CrapSort: aplicación de escritorio 100% nativa en Rust para organizar todos tus archivos, bibliotecas matemáticas y proyectos de código con Dry-Run y Rollback SQLite." />
   <meta property="og:title" content="CrapSort | Organizador nativo de archivos en Rust" />
-  <meta property="og:description" content="Aplicación 100% nativa en Rust con Arquitectura Hexagonal, interfaz Precision HUD en Iced, Dry-Run Diff y Rollback SQLite." />
+  <meta property="og:description" content="Organizador nativo 100% Rust con Perfil Universal (+100 extensiones), iconos de carpeta, planificación paralela Rayon y Rollback SQLite." />
   <meta property="og:url" content="https://mhalberto.github.io/crabsort/" />
   <meta property="og:image" content="https://mhalberto.github.io/crabsort/assets/crapsort-mascot.png" />
   <meta property="og:type" content="website" />
@@ -21,18 +21,19 @@
   <header class="masthead">
     <div class="shell masthead-inner">
       <a class="wordmark" href="./" aria-label="CrapSort, inicio">
-        <img src="./assets/crapsort-mascot.png" width="40" height="40" alt="Mascota de CrapSort" />
+        <img src="./assets/crapsort-mascot.png" width="38" height="38" alt="Mascota de CrapSort" />
         <span>CrapSort</span>
       </a>
       <nav class="site-nav" aria-label="Navegación principal">
-        <a href="#descargas">Descargas</a>
-        <a href="#arquitectura">Arquitectura</a>
-        <a href="#simulador">Simulador</a>
-        <a href="#historial">Historial</a>
-        <a href="#roadmap">Roadmap</a>
+        <a href="./" aria-current="page">Inicio</a>
+        <a href="./descargas/">Descargas</a>
+        <a href="./arquitectura/">Arquitectura</a>
+        <a href="./simulador/">Simulador</a>
+        <a href="./historial/">Historial</a>
+        <a href="./roadmap/">Roadmap</a>
       </nav>
       <div class="masthead-tools">
-        <a href="https://mhalberto.github.io/crabpdf/" target="_blank" rel="noopener" class="sibling-link" title="Proyecto hermano">CrabPDF</a>
+        <a href="https://mhalberto.github.io/crabpdf/" target="_blank" rel="noopener" class="sibling-link">CrabPDF</a>
         <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener">GitHub</a>
         <button type="button" class="theme-button" id="theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema">◐</button>
       </div>
@@ -40,21 +41,18 @@
   </header>
 
   <main id="contenido" tabindex="-1">
-    <!-- HERO -->
     <section class="shell hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <a class="release-label" href="#historial" id="release-badge">CrapSort v0.2.0 · 100% Rust</a>
+        <a class="release-label" href="./historial/" id="release-badge">CrapSort v0.2.0 · 100% Rust</a>
         <h1 id="hero-title">Organizador nativo<br />para todos tus archivos</h1>
         <p class="lead">
-          Ordena archivos de oficina, bibliotecas matemáticas y proyectos de código desde tu equipo.
-          Metadatos PDF/Office, reglas declarativas <code>reglas.toml</code>, vista previa
-          <strong>Dry-Run</strong> y <strong>Rollback exacto en SQLite</strong>.
+          Ordena documentos, imágenes, audio, video, bibliotecas matemáticas y proyectos de código desde tu equipo.
+          Motor paralelo en <strong>Rust</strong>, reglas declarativas <code>reglas.toml</code>, iconos nativos de carpeta,
+          vista previa <strong>Dry-Run</strong> y <strong>Rollback exacto en SQLite</strong>.
         </p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/MHAlberto/crabsort/releases/latest" id="primary-download" target="_blank" rel="noopener">
-            Descargar última versión
-          </a>
-          <a class="plain-link" href="#roadmap">Ver Roadmap v0.1 → v1.0</a>
+          <a class="button primary" href="./descargas/" id="primary-download">Ver descargas</a>
+          <a class="plain-link" href="./simulador/">Probar simulador de reglas</a>
         </div>
         <p class="os-hint" id="os-hint">Detectando sistema operativo...</p>
       </div>
@@ -63,247 +61,77 @@
         <img src="./assets/crapsort-mascot.png" alt="Cangrejito de CrapSort ordenando archivos con una escoba" class="mascot-hero" />
         <div class="hud-preview" aria-label="Vista previa Precision HUD">
           <div class="hud-bar">
-            <span class="hud-title">DRY-RUN DIFF // PREVIEW</span>
+            <span class="hud-title">DRY-RUN DIFF // 5,082 ARCHIVOS/S</span>
             <span class="hud-status">SQLITE READY</span>
           </div>
           <div class="hud-row">
             <span class="pill emerald">MOVE</span>
             <span class="mono">rudin_analysis.pdf</span>
-            <span class="mono accent">→ Libros/Walter Rudin/1987 - Analysis.pdf</span>
+            <span class="mono accent">→ [DOC] 01_Documentos/Libros/1987 - Analysis.pdf</span>
           </div>
           <div class="hud-row">
             <span class="pill emerald">MOVE</span>
-            <span class="mono">Q4_report.docx</span>
-            <span class="mono accent">→ Texto/2026/09/Q4_report.docx</span>
+            <span class="mono">modelo_pieza.stl</span>
+            <span class="mono accent">→ [3D] 07_Diseno_y_3D/2026/modelo_pieza.stl</span>
           </div>
           <div class="hud-row">
             <span class="pill amber">PROYECTO</span>
             <span class="mono">mi_crate/ (Cargo.toml)</span>
-            <span class="mono muted">Protegido como unidad atómica</span>
+            <span class="mono muted">[PRJ] Protegido como unidad atómica</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- DESCARGAS -->
-    <section id="descargas" class="shell section">
+    <section class="shell section">
       <div class="section-head">
-        <span class="kicker">01 // DISTRIBUCIÓN AUTOMATIZADA</span>
-        <h2>Descargar CrapSort</h2>
-        <p>Binarios compilados en GitHub Actions para Windows y Linux con sumas SHA-256 verificables.</p>
-      </div>
-
-      <div class="table-wrap">
-        <table class="download-table">
-          <thead>
-            <tr>
-              <th>Sistema</th>
-              <th>Paquetes</th>
-              <th>Tamaño</th>
-              <th>Notas</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr data-os-row="windows">
-              <td><strong>Windows 10 y 11 x64</strong></td>
-              <td id="win-links">
-                <a href="https://github.com/MHAlberto/crabsort/releases/latest" target="_blank" rel="noopener">Ejecutable (.exe)</a> ·
-                <a href="https://github.com/MHAlberto/crabsort/releases/latest" target="_blank" rel="noopener">Portable (.zip)</a>
-              </td>
-              <td class="mono" id="win-size">—</td>
-              <td class="muted">100% nativo, sin consola flotante ni runtimes externos.</td>
-            </tr>
-            <tr data-os-row="linux">
-              <td><strong>Ubuntu / Linux x64</strong></td>
-              <td id="linux-links">
-                <a href="https://github.com/MHAlberto/crabsort/releases/latest" target="_blank" rel="noopener">Binario (.tar.gz)</a>
-              </td>
-              <td class="mono" id="linux-size">—</td>
-              <td class="muted">Compilado en Ubuntu LTS con soporte Wayland y X11.</td>
-            </tr>
-            <tr>
-              <td><strong>Integridad y Código</strong></td>
-              <td id="sum-links">
-                <a href="https://github.com/MHAlberto/crabsort/releases" target="_blank" rel="noopener">SHA256SUMS.txt</a> ·
-                <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener">Código fuente</a>
-              </td>
-              <td class="mono">MIT</td>
-              <td class="muted">Generado automáticamente al etiquetar <code>v*</code>.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ARQUITECTURA -->
-    <section id="arquitectura" class="shell section">
-      <div class="section-head">
-        <span class="kicker">02 // INGENIERÍA EN RUST</span>
-        <h2>Arquitectura Hexagonal + Iced MVU</h2>
-        <p>Cuatro crates aislados en Cargo Workspace (<code>edition = "2024"</code>) con núcleo 100% puro.</p>
-      </div>
-
-      <div class="grid-4">
-        <article class="card">
-          <span class="pill cyan">DOMAIN</span>
-          <h3>Núcleo Puro</h3>
-          <p>Entidades, reglas declarativas <code>reglas.toml</code>/JSON, sanitización Windows/Linux y clasificación PDF sin tocar disco ni UI.</p>
-        </article>
-        <article class="card">
-          <span class="pill emerald">APPLICATION</span>
-          <h3>Dry-Run &amp; Rollback</h3>
-          <p>Genera un plan verificable con detección de colisiones y permite deshacer lotes completos en orden inverso.</p>
-        </article>
-        <article class="card">
-          <span class="pill amber">INFRASTRUCTURE</span>
-          <h3>Extractores Nativos</h3>
-          <p><code>lopdf</code> (UTF-16BE + MediaBox), Office XML (<code>docProps/core.xml</code>), protección de proyectos, SQLite y Auto-Updater.</p>
-        </article>
-        <article class="card">
-          <span class="pill cyan">GUI</span>
-          <h3>Precision HUD</h3>
-          <p>Interfaz nativa en Iced de 3 columnas con perfiles, filtros en vivo, Inspector editable y editor de extensiones custom.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- SIMULADOR INTERACTIVO -->
-    <section id="simulador" class="shell section">
-      <div class="section-head">
-        <span class="kicker">03 // PRUEBA LAS PLANTILLAS</span>
-        <h2>Simulador de Plantillas <code>reglas.toml</code></h2>
-        <p>Prueba cómo CrapSort transforma tus archivos y extensiones personalizadas antes de descargar.</p>
-      </div>
-
-      <div class="card simulator-card">
-        <div class="sim-controls">
-          <label>
-            <span>Perfil</span>
-            <select id="sim-profile">
-              <option value="math">Biblioteca Matemática ({categoria}/{autor}/{anio} - {titulo}.{ext})</option>
-              <option value="office">Oficina ({categoria}/{anio}/{mes}/{nombre_original}.{ext})</option>
-              <option value="custom">Custom .mnota ({categoria}/{anio}/{titulo}.{ext})</option>
-            </select>
-          </label>
-          <label>
-            <span>Archivo</span>
-            <input type="text" id="sim-file" value="rudin_principles.pdf" />
-          </label>
-          <label>
-            <span>Autor</span>
-            <input type="text" id="sim-author" value="Walter Rudin" />
-          </label>
-          <label>
-            <span>Título</span>
-            <input type="text" id="sim-title" value="Principles of Mathematical Analysis" />
-          </label>
-          <label>
-            <span>Año</span>
-            <input type="text" id="sim-year" value="1976" />
-          </label>
-          <label>
-            <span>Categoría</span>
-            <input type="text" id="sim-category" value="Libros y Manuales" />
-          </label>
-        </div>
-        <div class="sim-output">
-          <span class="sim-label">DESTINO CALCULADO (DRY-RUN):</span>
-          <code id="sim-result">Libros y Manuales/Walter Rudin/1976 - Principles of Mathematical Analysis.pdf</code>
-        </div>
-      </div>
-    </section>
-
-    <!-- HISTORIAL -->
-    <section id="historial" class="shell section">
-      <div class="section-head">
-        <span class="kicker">04 // HISTORIAL DE VERSIONES</span>
-        <h2>Evolución del proyecto</h2>
-        <p>Cada mejora se compila, verifica con Clippy/tests y se publica desde GitHub Actions.</p>
-      </div>
-
-      <div class="timeline">
-        <article class="timeline-item">
-          <div class="timeline-dot done"></div>
-          <div class="card">
-            <div class="card-top">
-              <span class="pill emerald">ACTUAL · v0.2.0</span>
-              <a href="https://github.com/MHAlberto/crabsort/releases/tag/v0.2.0" target="_blank" rel="noopener" class="mono">Release v0.2.0 ↗</a>
-            </div>
-            <h3>Perfil Universal (100+ extensiones), Iconos de Carpeta y Motor Paralelo</h3>
-            <ul class="check-list">
-              <li>Nuevo perfil <strong>Universal (Todos los archivos)</strong> con carpetas numeradas limpias (<code>01_Documentos</code> a <code>10_Comprimidos</code>): documentos, ebooks, imágenes/RAW, audio, video/subtítulos, datos/BI/GIS/notebooks, código, 3D/CAD, fuentes e instaladores.</li>
-              <li><strong>Iconos nativos de carpeta</strong> aplicados automáticamente en Windows (<code>desktop.ini</code> + <code>imageres.dll</code>) y Linux (<code>.directory</code> Freedesktop), además de insignias visuales en el HUD.</li>
-              <li><strong>Planificación paralela con Rayon</strong> y telemetría real en vivo (ms de escaneo, archivos/s y MB procesados), validada con benchmark automatizado de 1,000 archivos.</li>
-              <li>Búsqueda y filtros en vivo en el Diff, borrado de reglas en Modo Avanzado y portal web homogeneizado con modo claro/oscuro y simulador interactivo.</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="timeline-item">
-          <div class="timeline-dot done"></div>
-          <div class="card">
-            <div class="card-top">
-              <span class="pill emerald">PUBLICADA · v0.1.0</span>
-              <a href="https://github.com/MHAlberto/crabsort/releases/tag/v0.1.0" target="_blank" rel="noopener" class="mono">Release v0.1.0 ↗</a>
-            </div>
-            <h3>Fundación Nativa, Motor Hexagonal y Precision HUD</h3>
-            <ul class="check-list">
-              <li>Workspace Rust 2024 de 4 crates (<code>domain</code>, <code>application</code>, <code>infrastructure</code>, <code>gui</code>) con 14 pruebas automatizadas.</li>
-              <li>Taxonomía completa de Oficina (básica y avanzada) y Biblioteca Matemática totalmente declarativa en <code>reglas.toml</code>.</li>
-              <li>Extractores <code>lopdf</code> (UTF-16BE + MediaBox + clasificación), Office XML (<code>docProps/core.xml</code>) y fallback Regex.</li>
-              <li>Protección atómica de proyectos (<code>.git</code>, <code>Cargo.toml</code>, <code>pyproject.toml</code>, <code>package.json</code>, <code>main.typ</code>, <code>main.tex</code>).</li>
-              <li>Dry-Run Diff + Inspector editable + Rollback exacto en SQLite + Auto-Updater contra GitHub Releases.</li>
-              <li>CI/CD en GitHub Actions para Windows y Linux con binarios y sumas SHA-256.</li>
-            </ul>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- ROADMAP -->
-    <section id="roadmap" class="shell section">
-      <div class="section-head">
-        <span class="kicker">05 // HOJA DE RUTA v0.1 → v1.0</span>
-        <h2>Camino hacia la versión 1.0</h2>
-        <p>Progreso acumulado hacia el lanzamiento estable.</p>
-      </div>
-
-      <div class="progress-wrap" aria-label="Progreso hacia v1.0">
-        <div class="progress-bar"><span style="width: 35%"></span></div>
-        <span class="mono muted">35% · v0.2.0 completada · siguiente: v0.4 Biblioteca Matemática Pro</span>
+        <span class="kicker">EXPLORA CRAPSORT</span>
+        <h2>Todo lo que necesitas en un solo lugar</h2>
+        <p>Navega por cada sección del portal para conocer la arquitectura, probar reglas o descargar binarios.</p>
       </div>
 
       <div class="grid-3">
-        <article class="card roadmap-card done">
-          <div class="card-top"><span class="pill emerald">v0.1 · HECHA</span><span class="mono muted">100%</span></div>
-          <h3>Fundación Nativa</h3>
-          <p>Motor hexagonal 100% Rust, extractores PDF/Office/Regex, Dry-Run + SQLite Rollback, GUI Precision HUD y CI/CD.</p>
-        </article>
-        <article class="card roadmap-card done">
-          <div class="card-top"><span class="pill emerald">v0.2 · HECHA</span><span class="mono muted">100%</span></div>
-          <h3>Universal, Iconos &amp; Velocidad</h3>
-          <p>Perfil Universal (+100 extensiones), iconos nativos de carpeta Windows/Linux, planificación paralela Rayon con telemetría y filtros en vivo.</p>
-        </article>
-        <article class="card roadmap-card active">
-          <div class="card-top"><span class="pill cyan">v0.4 · SIGUIENTE</span><span class="mono muted">En diseño</span></div>
-          <h3>Biblioteca Matemática Pro</h3>
-          <p>Enriquecimiento opcional vía arXiv/DOI, generación de <code>.bib</code> sincronizados y deduplicación por hash BLAKE3.</p>
-        </article>
-        <article class="card roadmap-card">
-          <div class="card-top"><span class="pill amber">v0.6 · PLANEADA</span><span class="mono muted">Diseño</span></div>
-          <h3>Watcher &amp; CLI Headless</h3>
-          <p>Binario CLI para automatización y vigilancia en segundo plano de <code>~/Downloads</code> con notificaciones discretas.</p>
-        </article>
-        <article class="card roadmap-card">
-          <div class="card-top"><span class="pill amber">v0.8 · PLANEADA</span><span class="mono muted">Diseño</span></div>
-          <h3>Instaladores y macOS</h3>
-          <p>Instaladores MSI/DEB/AppImage, compilación nativa Apple Silicon (DMG) e íconos embebidos del sistema.</p>
-        </article>
-        <article class="card roadmap-card">
-          <div class="card-top"><span class="pill cyan">v1.0 · META</span><span class="mono muted">Estable</span></div>
-          <h3>Lanzamiento Estable</h3>
-          <p>Esquema congelado de <code>reglas.toml</code>, benchmarks en +50,000 archivos y soporte multilingüe completo.</p>
-        </article>
+        <a href="./descargas/" class="card nav-card">
+          <span class="pill cyan">01 // DESCARGAS</span>
+          <h3>Windows y Linux nativos</h3>
+          <p>Ejecutables `.exe`, portables `.zip`, paquetes `.tar.gz` y sumas SHA-256 generados por GitHub Actions.</p>
+          <span class="card-cta">Ir a Descargas →</span>
+        </a>
+
+        <a href="./arquitectura/" class="card nav-card">
+          <span class="pill emerald">02 // ARQUITECTURA</span>
+          <h3>Hexagonal, Rayon e Iconos</h3>
+          <p>4 crates aislados en Rust 2024, planificación paralela, iconos nativos de carpeta y mediciones reales.</p>
+          <span class="card-cta">Ver Arquitectura →</span>
+        </a>
+
+        <a href="./simulador/" class="card nav-card">
+          <span class="pill amber">03 // SIMULADOR</span>
+          <h3>Prueba <code>reglas.toml</code> en vivo</h3>
+          <p>Experimenta con perfiles, extensiones inventadas (`.mnota`, `.crap`) y genera tu propia configuración TOML.</p>
+          <span class="card-cta">Abrir Simulador →</span>
+        </a>
+
+        <a href="./historial/" class="card nav-card">
+          <span class="pill emerald">04 // HISTORIAL</span>
+          <h3>Registro de versiones</h3>
+          <p>Consulta qué se construyó en <code>v0.1.0</code> y las mejoras de velocidad y cobertura de <code>v0.2.0</code>.</p>
+          <span class="card-cta">Ver Historial →</span>
+        </a>
+
+        <a href="./roadmap/" class="card nav-card">
+          <span class="pill cyan">05 // ROADMAP</span>
+          <h3>Evolución v0.1 → v1.0</h3>
+          <p>Seguimiento detallado hacia la v1.0 estable: BLAKE3, arXiv/DOI, Watcher, CLI headless y macOS.</p>
+          <span class="card-cta">Ver Roadmap →</span>
+        </a>
+
+        <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener" class="card nav-card">
+          <span class="pill amber">06 // CÓDIGO ABIERTO</span>
+          <h3>100% Rust bajo licencia MIT</h3>
+          <p>CI en Windows y Linux, Clippy estricto, 17 pruebas automatizadas y benchmark de 1,000 archivos.</p>
+          <span class="card-cta">Abrir en GitHub ↗</span>
+        </a>
       </div>
     </section>
   </main>

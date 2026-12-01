@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simulador de Reglas | CrapSort</title>
+  <meta name="description" content="Simula plantillas dinámicas reglas.toml de CrapSort en vivo para Biblioteca Matemática, Oficina, Perfil Universal y extensiones personalizadas." />
+  <link rel="icon" type="image/png" href="../assets/crapsort-mascot.png" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script src="../app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="../" aria-label="CrapSort, inicio">
+        <img src="../assets/crapsort-mascot.png" width="38" height="38" alt="Mascota de CrapSort" />
+        <span>CrapSort</span>
+      </a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a href="../">Inicio</a>
+        <a href="../descargas/">Descargas</a>
+        <a href="../arquitectura/">Arquitectura</a>
+        <a href="./" aria-current="page">Simulador</a>
+        <a href="../historial/">Historial</a>
+        <a href="../roadmap/">Roadmap</a>
+      </nav>
+      <div class="masthead-tools">
+        <a href="https://mhalberto.github.io/crabpdf/" target="_blank" rel="noopener" class="sibling-link">CrabPDF</a>
+        <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener">GitHub</a>
+        <button type="button" class="theme-button" id="theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+    <section class="shell page-hero">
+      <span class="kicker">03 // SANDBOX INTERACTIVO</span>
+      <h1>Simulador de Plantillas <code>reglas.toml</code></h1>
+      <p class="lead">Prueba tokens dinámicos, sanitización Windows/Linux y extensiones personalizadas antes de aplicar reglas en tu equipo.</p>
+    </section>
+
+    <section class="shell section">
+      <div class="card simulator-card">
+        <div class="sim-controls">
+          <label>
+            <span>Perfil / Plantilla</span>
+            <select id="sim-profile">
+              <option value="math">Biblioteca Matemática ({categoria}/{autor}/{anio} - {titulo}.{ext})</option>
+              <option value="office">Oficina ({categoria}/{anio}/{mes}/{nombre_original}.{ext})</option>
+              <option value="universal">Universal ({categoria}/{anio}/{nombre_original}.{ext})</option>
+              <option value="custom">Custom .mnota ({categoria}/{anio}/{titulo}.{ext})</option>
+            </select>
+          </label>
+          <label>
+            <span>Nombre de archivo</span>
+            <input type="text" id="sim-file" value="rudin_principles.pdf" />
+          </label>
+          <label>
+            <span>Autor</span>
+            <input type="text" id="sim-author" value="Walter Rudin" />
+          </label>
+          <label>
+            <span>Título</span>
+            <input type="text" id="sim-title" value="Principles of Mathematical Analysis" />
+          </label>
+          <label>
+            <span>Año</span>
+            <input type="text" id="sim-year" value="1976" />
+          </label>
+          <label>
+            <span>Categoría</span>
+            <input type="text" id="sim-category" value="Libros y Manuales" />
+          </label>
+        </div>
+
+        <div class="sim-output">
+          <span class="sim-label">DESTINO CALCULADO (DRY-RUN):</span>
+          <code id="sim-result">Libros y Manuales/Walter Rudin/1976 - Principles of Mathematical Analysis.pdf</code>
+        </div>
+
+        <div class="toml-preview-wrap">
+          <div class="card-top">
+            <span class="sim-label">FRAGMENTO GENERADO PARA <code>reglas.toml</code>:</span>
+            <button type="button" class="button secondary small" id="copy-toml">Copiar TOML</button>
+          </div>
+          <pre class="code-block"><code id="sim-toml"></code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>CrapSort · Hecho 100% en Rust por <a href="https://github.com/MHAlberto" target="_blank" rel="noopener">MHAlberto</a></span>
+      <span><a href="../">Inicio</a> · <a href="../arquitectura/">Arquitectura</a> · <a href="../descargas/">Descargas</a></span>
+    </div>
+  </footer>
+</body>
+</html>

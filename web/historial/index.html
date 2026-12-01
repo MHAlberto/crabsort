@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Historial de Versiones | CrapSort</title>
+  <meta name="description" content="Historial completo de versiones y cambios publicados de CrapSort en GitHub Releases." />
+  <link rel="icon" type="image/png" href="../assets/crapsort-mascot.png" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script src="../app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="../" aria-label="CrapSort, inicio">
+        <img src="../assets/crapsort-mascot.png" width="38" height="38" alt="Mascota de CrapSort" />
+        <span>CrapSort</span>
+      </a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a href="../">Inicio</a>
+        <a href="../descargas/">Descargas</a>
+        <a href="../arquitectura/">Arquitectura</a>
+        <a href="../simulador/">Simulador</a>
+        <a href="./" aria-current="page">Historial</a>
+        <a href="../roadmap/">Roadmap</a>
+      </nav>
+      <div class="masthead-tools">
+        <a href="https://mhalberto.github.io/crabpdf/" target="_blank" rel="noopener" class="sibling-link">CrabPDF</a>
+        <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener">GitHub</a>
+        <button type="button" class="theme-button" id="theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+    <section class="shell page-hero">
+      <span class="kicker">04 // CHANGELOG</span>
+      <h1>Historial de Versiones</h1>
+      <p class="lead">Registro de cada versión publicada de CrapSort, con cambios verificados en CI (Windows y Linux).</p>
+    </section>
+
+    <section class="shell section">
+      <div class="timeline">
+        <article class="timeline-item">
+          <div class="timeline-dot done"></div>
+          <div class="card">
+            <div class="card-top">
+              <span class="pill emerald">ACTUAL · v0.2.0</span>
+              <a href="https://github.com/MHAlberto/crabsort/releases/tag/v0.2.0" target="_blank" rel="noopener" class="mono">GitHub Release v0.2.0 ↗</a>
+            </div>
+            <h3>Perfil Universal (+100 extensiones), Iconos de Carpeta y Motor Paralelo</h3>
+            <ul class="check-list">
+              <li>Nuevo perfil <strong>Universal (Todos los archivos)</strong> con carpetas numeradas (<code>01_Documentos</code> a <code>10_Comprimidos</code> y <code>00_Proyectos</code>): PDF/eBooks/cómics, imágenes/RAW, audio, video/subtítulos, datos/BI/GIS/notebooks, código, 3D/CAD, fuentes e instaladores.</li>
+              <li><strong>Iconos nativos de carpeta</strong> automáticos en Windows (<code>desktop.ini</code> + <code>imageres.dll</code>) y Linux (<code>.directory</code> Freedesktop), más insignias por categoría en la tabla Diff.</li>
+              <li><strong>Planificación Dry-Run paralela con Rayon</strong> y telemetría real en vivo en la GUI (ms, archivos/s y MB).</li>
+              <li>Benchmark automatizado de 1,000 archivos mixtos: <strong>3 ms escaneo · 193 ms plan (5,082 archivos/s)</strong>.</li>
+              <li>Búsqueda y filtros por estado en la tabla Diff y borrado de reglas desde el Modo Avanzado.</li>
+              <li>Portal web multipágina homogeneizado con el estilo de CrabPDF y mascota transparente.</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="timeline-item">
+          <div class="timeline-dot done"></div>
+          <div class="card">
+            <div class="card-top">
+              <span class="pill cyan">PUBLICADA · v0.1.0</span>
+              <a href="https://github.com/MHAlberto/crabsort/releases/tag/v0.1.0" target="_blank" rel="noopener" class="mono">GitHub Release v0.1.0 ↗</a>
+            </div>
+            <h3>Fundación Nativa, Arquitectura Hexagonal y Precision HUD</h3>
+            <ul class="check-list">
+              <li>Workspace Rust 2024 de 4 crates (<code>domain</code>, <code>application</code>, <code>infrastructure</code>, <code>gui</code>).</li>
+              <li>Taxonomía completa de Oficina (básica y avanzada) y Biblioteca Matemática declarativa en <code>reglas.toml</code>.</li>
+              <li>Extractores <code>lopdf</code> (UTF-16BE BOM + UTF-8 + MediaBox + clasificación automática), Office XML (<code>docProps/core.xml</code>) y fallback Regex.</li>
+              <li>Protección atómica de proyectos (<code>.git</code>, <code>Cargo.toml</code>, <code>pyproject.toml</code>, <code>package.json</code>, <code>main.typ</code>, <code>main.tex</code>).</li>
+              <li>Dry-Run Diff + Inspector editable + Rollback exacto en SQLite + Auto-Updater contra GitHub Releases.</li>
+              <li>CI/CD completo en GitHub Actions para Windows y Linux con binarios y sumas SHA-256.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>CrapSort · Hecho 100% en Rust por <a href="https://github.com/MHAlberto" target="_blank" rel="noopener">MHAlberto</a></span>
+      <span><a href="../">Inicio</a> · <a href="../roadmap/">Roadmap</a> · <a href="../descargas/">Descargas</a></span>
+    </div>
+  </footer>
+</body>
+</html>

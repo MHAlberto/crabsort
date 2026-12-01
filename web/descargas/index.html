@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Descargas | CrapSort</title>
+  <meta name="description" content="Descarga CrapSort para Windows x64 y Linux x64 con verificación SHA-256 desde GitHub Releases." />
+  <link rel="icon" type="image/png" href="../assets/crapsort-mascot.png" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script src="../app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="../" aria-label="CrapSort, inicio">
+        <img src="../assets/crapsort-mascot.png" width="38" height="38" alt="Mascota de CrapSort" />
+        <span>CrapSort</span>
+      </a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a href="../">Inicio</a>
+        <a href="./" aria-current="page">Descargas</a>
+        <a href="../arquitectura/">Arquitectura</a>
+        <a href="../simulador/">Simulador</a>
+        <a href="../historial/">Historial</a>
+        <a href="../roadmap/">Roadmap</a>
+      </nav>
+      <div class="masthead-tools">
+        <a href="https://mhalberto.github.io/crabpdf/" target="_blank" rel="noopener" class="sibling-link">CrabPDF</a>
+        <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener">GitHub</a>
+        <button type="button" class="theme-button" id="theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+    <section class="shell page-hero">
+      <span class="kicker">01 // DISTRIBUCIÓN AUTOMATIZADA</span>
+      <h1>Descargas Nativas</h1>
+      <p class="lead">Binarios 100% nativos compilados en GitHub Actions para Windows y Linux con sumas criptográficas SHA-256.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/MHAlberto/crabsort/releases/latest" id="primary-download" target="_blank" rel="noopener">Descargar última versión</a>
+        <span class="release-label inline" id="release-badge">Cargando último release...</span>
+      </div>
+      <p class="os-hint" id="os-hint">Detectando tu sistema operativo...</p>
+    </section>
+
+    <section class="shell section">
+      <div class="table-wrap">
+        <table class="download-table">
+          <thead>
+            <tr>
+              <th>Sistema</th>
+              <th>Paquetes</th>
+              <th>Tamaño</th>
+              <th>Notas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-os-row="windows">
+              <td><strong>Windows 10 y 11 x64</strong></td>
+              <td id="win-links">
+                <a href="https://github.com/MHAlberto/crabsort/releases/latest" target="_blank" rel="noopener">Ejecutable (.exe)</a> ·
+                <a href="https://github.com/MHAlberto/crabsort/releases/latest" target="_blank" rel="noopener">Portable (.zip)</a>
+              </td>
+              <td class="mono" id="win-size">—</td>
+              <td class="muted">Sin consola flotante ni runtimes externos. Aplica iconos de carpeta con <code>desktop.ini</code>.</td>
+            </tr>
+            <tr data-os-row="linux">
+              <td><strong>Ubuntu / Linux x64</strong></td>
+              <td id="linux-links">
+                <a href="https://github.com/MHAlberto/crabsort/releases/latest" target="_blank" rel="noopener">Binario (.tar.gz)</a>
+              </td>
+              <td class="mono" id="linux-size">—</td>
+              <td class="muted">Compilado en Ubuntu LTS con Iced (Wayland/X11) e iconos <code>.directory</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Integridad y Código</strong></td>
+              <td id="sum-links">
+                <a href="https://github.com/MHAlberto/crabsort/releases" target="_blank" rel="noopener">SHA256SUMS.txt</a> ·
+                <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener">Código fuente</a>
+              </td>
+              <td class="mono">MIT</td>
+              <td class="muted">Verificable contra el release oficial en GitHub.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="shell section">
+      <div class="grid-2">
+        <article class="card">
+          <span class="pill cyan">VERIFICACIÓN SHA-256</span>
+          <h3>Comprueba la integridad del binario</h3>
+          <pre class="code-block"><code># Windows (PowerShell)
+Get-FileHash .\crapsort-v0.2.0-windows-x64.exe -Algorithm SHA256
+
+# Linux
+sha256sum -c SHA256SUMS.txt --ignore-missing</code></pre>
+        </article>
+
+        <article class="card">
+          <span class="pill emerald">COMPILAR DESDE CÓDIGO FUENTE</span>
+          <h3>Compilación local con Cargo</h3>
+          <pre class="code-block"><code>git clone https://github.com/MHAlberto/crabsort.git
+cd crabsort
+cargo run --release --bin crapsort</code></pre>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>CrapSort · Hecho 100% en Rust por <a href="https://github.com/MHAlberto" target="_blank" rel="noopener">MHAlberto</a></span>
+      <span><a href="../">Inicio</a> · <a href="../historial/">Historial</a> · <a href="../roadmap/">Roadmap</a></span>
+    </div>
+  </footer>
+</body>
+</html>
