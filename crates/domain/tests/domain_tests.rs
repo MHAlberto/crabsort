@@ -1,3 +1,5 @@
+#![allow(clippy::literal_string_with_formatting_args)]
+
 use chrono::{TimeZone, Utc};
 use crapsort_domain::{
     DomainError, ExtensionRule, ExtractorKind, FileEntry, FileMetadata, PageOrientation,

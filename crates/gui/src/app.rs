@@ -885,70 +885,67 @@ impl CrapSortApp {
     }
 
     fn view_right_inspector(&self) -> Element<'_, Message> {
-        let inspector_section: Element<'_, Message> = if let (Some(op_id), Some(plan)) =
-            (self.selected_op_id, &self.plan)
-        {
-            if let Some(op) = plan.operations.iter().find(|o| o.id == op_id) {
-                let mut details = Column::new().spacing(6);
-                let name = op
-                    .source
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("?");
-                details = details.push(text(name).size(14).color(palette::CYAN));
+        let selected_op = self.selected_op_id.and_then(|op_id| {
+            self.plan
+                .as_ref()
+                .and_then(|plan| plan.operations.iter().find(|o| o.id == op_id))
+        });
 
-                if let Some(pages) = op.metadata.page_count {
-                    details = details.push(
-                        text(format!(
-                            "Páginas: {pages} · Orientación: {:?}",
-                            op.metadata.orientation
-                        ))
-                        .size(11)
-                        .color(palette::TEXT_MUTED),
-                    );
-                }
-                if let Some(reason) = &op.reason {
-                    details = details.push(text(reason).size(11).color(palette::AMBER));
-                }
+        let inspector_section: Element<'_, Message> = if let Some(op) = selected_op {
+            let mut details = Column::new().spacing(6);
+            let name = op
+                .source
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("?");
+            details = details.push(text(name).size(14).color(palette::CYAN));
 
-                let editor = column![
-                    text("Autor").size(11).color(palette::TEXT_MUTED),
-                    text_input("Desconocido", &self.inspector_author)
-                        .on_input(Message::InspectorAuthorChanged)
-                        .style(theme::hud_input)
-                        .size(12),
-                    text("Título").size(11).color(palette::TEXT_MUTED),
-                    text_input("Título del documento", &self.inspector_title)
-                        .on_input(Message::InspectorTitleChanged)
-                        .style(theme::hud_input)
-                        .size(12),
-                    text("Categoría").size(11).color(palette::TEXT_MUTED),
-                    text_input("Categoría destino", &self.inspector_category)
-                        .on_input(Message::InspectorCategoryChanged)
-                        .style(theme::hud_input)
-                        .size(12),
-                    text("Año").size(11).color(palette::TEXT_MUTED),
-                    text_input("2026", &self.inspector_year)
-                        .on_input(Message::InspectorYearChanged)
-                        .style(theme::hud_input)
-                        .size(12),
-                    button(text("Recalcular destino en vivo").size(12))
-                        .width(Length::Fill)
-                        .padding([8, 10])
-                        .style(theme::primary_button)
-                        .on_press(Message::ApplyInspectorChanges),
-                ]
-                .spacing(6);
-
-                column![details, horizontal_rule(1), editor]
-                    .spacing(8)
-                    .into()
-            } else {
-                text("Selecciona un archivo del Diff para inspeccionarlo.")
-                    .size(12)
-                    .color(palette::TEXT_MUTED)
-                    .into()
+            if let Some(pages) = op.metadata.page_count {
+                details = details.push(
+                    text(format!(
+                        "Páginas: {pages} · Orientación: {:?}",
+                        op.metadata.orientation
+                    ))
+                    .size(11)
+                    .color(palette::TEXT_MUTED),
+                );
             }
+            if let Some(reason) = &op.reason {
+                details = details.push(text(reason).size(11).color(palette::AMBER));
+            }
+
+            let editor = column![
+                text("Autor").size(11).color(palette::TEXT_MUTED),
+                text_input("Desconocido", &self.inspector_author)
+                    .on_input(Message::InspectorAuthorChanged)
+                    .style(theme::hud_input)
+                    .size(12),
+                text("Título").size(11).color(palette::TEXT_MUTED),
+                text_input("Título del documento", &self.inspector_title)
+                    .on_input(Message::InspectorTitleChanged)
+                    .style(theme::hud_input)
+                    .size(12),
+                text("Categoría").size(11).color(palette::TEXT_MUTED),
+                text_input("Categoría destino", &self.inspector_category)
+                    .on_input(Message::InspectorCategoryChanged)
+                    .style(theme::hud_input)
+                    .size(12),
+                text("Año").size(11).color(palette::TEXT_MUTED),
+                text_input("2026", &self.inspector_year)
+                    .on_input(Message::InspectorYearChanged)
+                    .style(theme::hud_input)
+                    .size(12),
+                button(text("Recalcular destino en vivo").size(12))
+                    .width(Length::Fill)
+                    .padding([8, 10])
+                    .style(theme::primary_button)
+                    .on_press(Message::ApplyInspectorChanges),
+            ]
+            .spacing(6);
+
+            column![details, horizontal_rule(1), editor]
+                .spacing(8)
+                .into()
         } else {
             text("Selecciona un archivo del Diff para editar Autor, Título o Categoría antes de moverlo.")
                 .size(12)
