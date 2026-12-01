@@ -12,7 +12,7 @@
 ![Rust](https://img.shields.io/badge/Rust-100%25_Native-orange?logo=rust)
 ![License](https://img.shields.io/badge/License-MIT-00E5FF)
 
-[**Portal Web, Descargas & Roadmap →**](https://mhalberto.github.io/crabsort/) · [**GitHub Releases**](https://github.com/MHAlberto/crabsort/releases) · [**Historial v0.1**](#historial-y-roadmap-v01--v10)
+[**Portal Web, Descargas & Roadmap →**](https://mhalberto.github.io/crabsort/) · [**GitHub Releases**](https://github.com/MHAlberto/crabsort/releases) · [**Auditoría y Roadmap Completo**](ROADMAP.md)
 
 </div>
 
