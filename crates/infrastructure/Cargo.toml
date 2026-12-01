@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
+repository.workspace = true
 description = "Adaptadores de infraestructura (lopdf, Office XML, FS, SQLite, Auto-Updater) para CrapSort"
 
 [dependencies]

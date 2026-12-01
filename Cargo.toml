@@ -13,7 +13,6 @@ edition = "2024"
 license = "MIT"
 authors = ["MHAlberto"]
 repository = "https://github.com/MHAlberto/crabsort"
-description = "Organizador nativo de archivos, bibliotecas matemáticas y proyectos de código en Rust"
 
 [workspace.dependencies]
 # Core / Domain
