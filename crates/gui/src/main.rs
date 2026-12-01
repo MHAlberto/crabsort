@@ -10,7 +10,8 @@ use iced::window;
 pub fn main() -> iced::Result {
     let window_settings = window::Settings {
         size: iced::Size::new(1180.0, 720.0),
-        min_size: Some(iced::Size::new(920.0, 600.0)),
+        min_size: Some(iced::Size::new(900.0, 580.0)),
+        decorations: false,
         icon: icon::window_icon(),
         ..Default::default()
     };

@@ -4,7 +4,7 @@ use crate::icon;
 use crate::theme::{self, ThemeMode};
 use crapsort_application::{ExecutePlanUseCase, PlanUseCase, RollbackUseCase};
 use crapsort_domain::{
-    BatchRecord, ConfigRepository, ExtensionRule, ExtractorKind, FolderDepthPreset, FolderIconKind,
+    BatchRecord, ConfigRepository, ExtensionRule, ExtractorKind, FolderDepthPreset,
     HistoryRepository, OrganizationPlan, PlannedAction, Profile, ReleaseInfo, RulesConfig,
     UpdateChecker, default_config,
 };
@@ -13,26 +13,23 @@ use crapsort_infrastructure::{
     LocalFileSystem, SqliteHistoryRepository, TomlConfigRepository,
 };
 use iced::widget::{
-    Column, Row, Space, button, column, container, horizontal_rule, image, pick_list, row,
+    Column, Space, button, column, container, horizontal_rule, image, mouse_area, pick_list, row,
     scrollable, text, text_input,
 };
-use iced::{Alignment, Element, Length, Task, Theme};
+use iced::{Alignment, Element, Length, Task, Theme, window};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use uuid::Uuid;
 
-/// Las dos capas de experiencia de CrapSort:
-/// - `Simple`: lista para usar el Día 1 (3 clics + vista visual de carpetas).
-/// - `Studio`: personalización profunda (perfiles clonables, niveles, reglas custom e Inspector).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AppLayer {
-    Simple,
-    Studio,
+pub enum AppView {
+    Organize,
+    Customize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StudioTab {
-    Profiles,
+pub enum CustomizeTab {
+    Structure,
     Rules,
 }
 
@@ -42,7 +39,6 @@ pub enum DiffFilter {
     Move,
     Protected,
     Collision,
-    Skip,
 }
 
 impl DiffFilter {
@@ -52,7 +48,6 @@ impl DiffFilter {
             Self::Move => action == PlannedAction::Move,
             Self::Protected => action == PlannedAction::ProtectedProject,
             Self::Collision => action == PlannedAction::Collision,
-            Self::Skip => action == PlannedAction::Skip,
         }
     }
 }
@@ -96,12 +91,18 @@ impl std::fmt::Display for ExtractorChoice {
 
 #[derive(Debug, Clone)]
 pub enum Message {
-    // Capas y tema
-    SwitchLayer(AppLayer),
-    SwitchStudioTab(StudioTab),
+    // Controles de ventana integrados en la barra superior
+    DragWindow,
+    MinimizeWindow,
+    ToggleMaximizeWindow,
+    CloseWindow,
+
+    // Navegación y tema
+    SwitchView(AppView),
+    SwitchCustomizeTab(CustomizeTab),
     ToggleTheme,
 
-    // Perfiles y diseño de carpetas
+    // Perfiles y estructura de carpetas
     SelectProfile(String),
     CloneActiveProfileRequested,
     ApplyDepthPreset(FolderDepthPreset),
@@ -119,7 +120,7 @@ pub enum Message {
     BatchRolledBack(Result<BatchRecord, String>),
     HistoryLoaded(Result<Vec<BatchRecord>, String>),
 
-    // Inspector (Studio derecha)
+    // Inspector (Personalizar -> derecha)
     SelectOperation(Uuid),
     InspectorAuthorChanged(String),
     InspectorTitleChanged(String),
@@ -127,7 +128,7 @@ pub enum Message {
     InspectorYearChanged(String),
     ApplyInspectorChanges,
 
-    // Editor de reglas personalizadas (Studio izquierda)
+    // Editor de reglas personalizadas
     RuleExtChanged(String),
     RuleCategoryChanged(String),
     RuleTemplateChanged(String),
@@ -150,8 +151,8 @@ pub struct CrapSortApp {
     config: RulesConfig,
     mascot: image::Handle,
 
-    layer: AppLayer,
-    studio_tab: StudioTab,
+    current_view: AppView,
+    customize_tab: CustomizeTab,
     theme_mode: ThemeMode,
 
     selected_folder: Option<PathBuf>,
@@ -159,7 +160,7 @@ pub struct CrapSortApp {
     selected_op_id: Option<Uuid>,
     batches: Vec<BatchRecord>,
 
-    // Campos del Inspector
+    // Inspector
     inspector_author: String,
     inspector_title: String,
     inspector_category: String,
@@ -172,11 +173,11 @@ pub struct CrapSortApp {
     new_rule_regex: String,
     new_rule_extractor: ExtractorChoice,
 
-    // Filtros en vivo del Diff
+    // Filtros del Diff
     diff_search: String,
     diff_filter: DiffFilter,
 
-    // Estado HUD
+    // Estado
     busy: bool,
     status_message: String,
     available_update: Option<ReleaseInfo>,
@@ -195,8 +196,8 @@ impl CrapSortApp {
             history_path: history_path.clone(),
             config,
             mascot: icon::mascot_handle(),
-            layer: AppLayer::Simple,
-            studio_tab: StudioTab::Profiles,
+            current_view: AppView::Organize,
+            customize_tab: CustomizeTab::Structure,
             theme_mode: ThemeMode::Dark,
             selected_folder: None,
             plan: None,
@@ -207,16 +208,14 @@ impl CrapSortApp {
             inspector_category: String::new(),
             inspector_year: String::new(),
             new_rule_ext: ".mnota".to_string(),
-            new_rule_category: "Notas_Custom".to_string(),
-            new_rule_template: "{categoria}/{anio}/{nombre_original}.{ext}".to_string(),
+            new_rule_category: "Notas".to_string(),
+            new_rule_template: "{categoria}/{nombre_original}.{ext}".to_string(),
             new_rule_regex: String::new(),
-            new_rule_extractor: ExtractorChoice::FilenameRegex,
+            new_rule_extractor: ExtractorChoice::None,
             diff_search: String::new(),
             diff_filter: DiffFilter::All,
             busy: false,
-            status_message:
-                "Elige una carpeta y un perfil para previsualizar el orden sin tocar el disco."
-                    .to_string(),
+            status_message: "Selecciona una carpeta para ver cómo quedaría organizada.".to_string(),
             available_update: None,
         };
 
@@ -261,7 +260,7 @@ impl CrapSortApp {
         let profile = self.active_profile();
         let cache_path = TomlConfigRepository::default_metadata_cache_path();
         self.busy = true;
-        self.status_message = format!("Escaneando '{}'...", folder.display());
+        self.status_message = format!("Analizando '{}'...", folder.display());
 
         Task::perform(
             async move {
@@ -314,12 +313,19 @@ impl CrapSortApp {
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
-            Message::SwitchLayer(layer) => {
-                self.layer = layer;
+            Message::DragWindow => window::get_latest().and_then(window::drag),
+            Message::MinimizeWindow => {
+                window::get_latest().and_then(|id| window::minimize(id, true))
+            }
+            Message::ToggleMaximizeWindow => window::get_latest().and_then(window::toggle_maximize),
+            Message::CloseWindow => window::get_latest().and_then(window::close),
+
+            Message::SwitchView(view) => {
+                self.current_view = view;
                 Task::none()
             }
-            Message::SwitchStudioTab(tab) => {
-                self.studio_tab = tab;
+            Message::SwitchCustomizeTab(tab) => {
+                self.customize_tab = tab;
                 Task::none()
             }
             Message::ToggleTheme => {
@@ -339,13 +345,12 @@ impl CrapSortApp {
                 let active = self.active_profile();
                 let count = self.config.profiles.len() + 1;
                 let new_id = format!("{}_custom_{count}", active.id);
-                let new_name = format!("{} (Custom {count})", active.name);
+                let new_name = format!("{} (Personalizado)", active.name);
                 let cloned = active.clone_as(new_id.clone(), new_name.clone());
                 self.config.profiles.push(cloned);
                 self.config.active_profile_id = new_id;
                 let _ = self.config_repo.save_config(&self.config);
-                self.status_message =
-                    format!("Perfil '{new_name}' creado y listo para personalizar.");
+                self.status_message = format!("Perfil '{new_name}' creado.");
                 self.trigger_scan()
             }
             Message::ApplyDepthPreset(preset) => {
@@ -353,8 +358,7 @@ impl CrapSortApp {
                 if let Ok(profile) = self.config.profile_mut(&active_id) {
                     profile.apply_depth_preset(preset);
                     let _ = self.config_repo.save_config(&self.config);
-                    self.status_message =
-                        format!("Diseño de carpetas actualizado a '{}'.", preset.template());
+                    self.status_message = format!("Estructura actualizada: {}", preset.template());
                     return self.trigger_scan();
                 }
                 Task::none()
@@ -362,7 +366,7 @@ impl CrapSortApp {
             Message::PickFolderRequested => Task::perform(
                 async {
                     rfd::AsyncFileDialog::new()
-                        .set_title("Seleccionar carpeta para organizar con CrapSort")
+                        .set_title("Seleccionar carpeta para organizar")
                         .pick_folder()
                         .await
                         .map(|handle| handle.path().to_path_buf())
@@ -380,22 +384,18 @@ impl CrapSortApp {
                 self.busy = false;
                 match result {
                     Ok(plan) => {
-                        let mb = (plan.metrics.total_bytes as f64) / (1024.0 * 1024.0);
                         self.status_message = format!(
-                            "Dry-Run ({} ms · {:.0} arch/s · {:.2} MB): {} a mover · {} proyectos · {} colisiones.",
-                            plan.metrics.total_duration_ms,
-                            plan.metrics.files_per_second,
-                            mb,
+                            "{} archivos listos para organizar · {} proyectos protegidos · {} ms",
                             plan.movable_count(),
                             plan.protected_count(),
-                            plan.collision_count()
+                            plan.metrics.total_duration_ms
                         );
                         self.selected_op_id = plan.operations.first().map(|op| op.id);
                         self.plan = Some(plan);
                         self.sync_inspector_from_selection();
                     }
                     Err(err) => {
-                        self.status_message = format!("Error en escaneo: {err}");
+                        self.status_message = format!("Error al analizar: {err}");
                     }
                 }
                 Task::none()
@@ -405,11 +405,11 @@ impl CrapSortApp {
                     return Task::none();
                 };
                 if plan.movable_count() == 0 {
-                    self.status_message = "No hay archivos ejecutables en el plan actual.".into();
+                    self.status_message = "No hay archivos pendientes por mover.".into();
                     return Task::none();
                 }
                 self.busy = true;
-                self.status_message = "Organizando archivos y registrando lote en SQLite...".into();
+                self.status_message = "Organizando archivos...".into();
                 let history_path = self.history_path.clone();
 
                 Task::perform(
@@ -427,9 +427,8 @@ impl CrapSortApp {
                 match result {
                     Ok(batch) => {
                         self.status_message = format!(
-                            "¡Listo! {} archivos organizados (lote #{}). Puedes deshacer cuando quieras.",
-                            batch.moves.len(),
-                            &batch.id.to_string()[..8]
+                            "¡Listo! {} archivos organizados. Puedes deshacer si lo necesitas.",
+                            batch.moves.len()
                         );
                         self.batches.insert(0, batch);
                         self.trigger_scan()
@@ -442,8 +441,7 @@ impl CrapSortApp {
             }
             Message::RollbackBatchRequested(batch_id) => {
                 self.busy = true;
-                self.status_message =
-                    format!("Revirtiendo lote #{}...", &batch_id.to_string()[..8]);
+                self.status_message = "Deshaciendo cambios...".into();
                 let history_path = self.history_path.clone();
 
                 Task::perform(
@@ -461,7 +459,7 @@ impl CrapSortApp {
                 match result {
                     Ok(batch) => {
                         self.status_message = format!(
-                            "Rollback completado: {} elementos restaurados a su lugar original.",
+                            "Se restauraron {} archivos a su ubicación original.",
                             batch.moves.len()
                         );
                         if let Some(existing) = self.batches.iter_mut().find(|b| b.id == batch.id) {
@@ -470,7 +468,7 @@ impl CrapSortApp {
                         self.trigger_scan()
                     }
                     Err(err) => {
-                        self.status_message = format!("Error en Rollback: {err}");
+                        self.status_message = format!("Error al deshacer: {err}");
                         Task::none()
                     }
                 }
@@ -521,8 +519,7 @@ impl CrapSortApp {
                     if let Err(err) = planner.recompute_with_metadata(plan, &profile, op_id, meta) {
                         self.status_message = format!("Error al recalcular destino: {err}");
                     } else {
-                        self.status_message =
-                            "Metadatos actualizados en el Dry-Run Diff.".to_string();
+                        self.status_message = "Destino actualizado en la vista previa.".to_string();
                     }
                 }
                 Task::none()
@@ -556,7 +553,7 @@ impl CrapSortApp {
                     .collect();
 
                 if exts.is_empty() {
-                    self.status_message = "Indica al menos una extensión (ej. .mnota).".into();
+                    self.status_message = "Escribe al menos una extensión (ej. .mnota).".into();
                     return Task::none();
                 }
 
@@ -581,7 +578,7 @@ impl CrapSortApp {
                 match self.config.add_custom_rule(&active_id, new_rule) {
                     Ok(()) => {
                         let _ = self.config_repo.save_config(&self.config);
-                        self.status_message = "Regla personalizada guardada en reglas.toml.".into();
+                        self.status_message = "Regla guardada en reglas.toml.".into();
                         self.trigger_scan()
                     }
                     Err(err) => {
@@ -596,7 +593,7 @@ impl CrapSortApp {
                     && profile.remove_rule(&rule_id)
                 {
                     let _ = self.config_repo.save_config(&self.config);
-                    self.status_message = format!("Regla '{rule_id}' eliminada de reglas.toml.");
+                    self.status_message = "Regla eliminada.".into();
                     return self.trigger_scan();
                 }
                 Task::none()
@@ -618,91 +615,91 @@ impl CrapSortApp {
 
     pub fn view(&self) -> Element<'_, Message> {
         let mode = self.theme_mode;
-        let top_bar = self.view_top_bar();
+        let titlebar = self.view_integrated_titlebar();
 
-        let body: Element<'_, Message> = match self.layer {
-            AppLayer::Simple => row![self.view_simple_profiles(), self.view_simple_workspace()]
+        let body: Element<'_, Message> = match self.current_view {
+            AppView::Organize => row![self.view_organize_sidebar(), self.view_organize_main()]
                 .spacing(12)
                 .height(Length::Fill)
                 .into(),
-            AppLayer::Studio => row![
-                self.view_studio_sidebar(),
-                self.view_studio_diff(),
-                self.view_studio_inspector(),
+            AppView::Customize => row![
+                self.view_customize_sidebar(),
+                self.view_customize_diff(),
+                self.view_customize_inspector(),
             ]
             .spacing(12)
             .height(Length::Fill)
             .into(),
         };
 
-        container(column![top_bar, body].spacing(12))
+        let content = container(body)
             .padding(12)
+            .width(Length::Fill)
+            .height(Length::Fill);
+
+        container(column![titlebar, content].spacing(0))
             .width(Length::Fill)
             .height(Length::Fill)
             .style(theme::root_container(mode))
             .into()
     }
 
-    /// Barra superior rediseñada con el icono de la mascota, selector de 2 capas, tema y rollback.
-    fn view_top_bar(&self) -> Element<'_, Message> {
+    /// Barra superior integrada dentro de la ventana: logo + pestañas + zona arrastrable + controles nativos (minimizar, maximizar, cerrar).
+    fn view_integrated_titlebar(&self) -> Element<'_, Message> {
         let mode = self.theme_mode;
         let t = mode.tokens();
 
         let brand = row![
             image(self.mascot.clone())
-                .width(Length::Fixed(30.0))
-                .height(Length::Fixed(30.0)),
-            column![
-                text("CrapSort").size(16).color(t.text),
-                text(format!("v{} · 100% Rust", env!("CARGO_PKG_VERSION")))
-                    .size(10)
-                    .color(t.muted),
-            ]
-            .spacing(1),
+                .width(Length::Fixed(22.0))
+                .height(Length::Fixed(22.0)),
+            text("CrapSort").size(14).color(t.text),
         ]
-        .spacing(10)
+        .spacing(8)
         .align_y(Alignment::Center);
 
-        let layer_switch = container(
-            row![
-                button(text("Simple (Día 1)").size(12))
-                    .padding([6, 12])
-                    .style(theme::selectable_item(mode, self.layer == AppLayer::Simple))
-                    .on_press(Message::SwitchLayer(AppLayer::Simple)),
-                button(text("Studio (Personalizado)").size(12))
-                    .padding([6, 12])
-                    .style(theme::selectable_item(mode, self.layer == AppLayer::Studio))
-                    .on_press(Message::SwitchLayer(AppLayer::Studio)),
-            ]
-            .spacing(6),
-        );
+        let nav_tabs = row![
+            button(text("Organizar").size(12))
+                .padding([5, 12])
+                .style(theme::selectable_item(
+                    mode,
+                    self.current_view == AppView::Organize
+                ))
+                .on_press(Message::SwitchView(AppView::Organize)),
+            button(text("Personalizar").size(12))
+                .padding([5, 12])
+                .style(theme::selectable_item(
+                    mode,
+                    self.current_view == AppView::Customize
+                ))
+                .on_press(Message::SwitchView(AppView::Customize)),
+        ]
+        .spacing(4);
+
+        let drag_spacer = mouse_area(
+            container(Space::with_width(Length::Fill))
+                .width(Length::Fill)
+                .height(Length::Fixed(34.0)),
+        )
+        .on_press(Message::DragWindow);
 
         let update_badge: Element<'_, Message> = if let Some(rel) = &self.available_update {
             container(
-                text(format!("↑ v{} disponible", rel.version))
+                text(format!("Nueva v{}", rel.version))
                     .size(11)
                     .color(t.accent),
             )
-            .padding([4, 10])
+            .padding([3, 8])
             .style(theme::badge_container(t.accent))
             .into()
         } else {
             Space::with_width(Length::Shrink).into()
         };
 
-        let theme_label = match mode {
-            ThemeMode::Dark => "Claro",
-            ThemeMode::Light => "Oscuro",
-        };
-        let theme_btn = button(text(theme_label).size(11))
-            .padding([6, 10])
-            .style(theme::secondary_button(mode))
-            .on_press(Message::ToggleTheme);
-
-        let latest_undo: Element<'_, Message> =
+        let undo_btn: Element<'_, Message> =
             if let Some(batch) = self.batches.iter().find(|b| !b.rolled_back) {
-                let mut btn = button(text("Deshacer lote").size(12))
-                    .padding([6, 12])
+                let mut btn = button(text("Deshacer").size(11))
+                    .padding([5, 10])
                     .style(theme::danger_button(mode));
                 if !self.busy {
                     btn = btn.on_press(Message::RollbackBatchRequested(batch.id));
@@ -712,46 +709,71 @@ impl CrapSortApp {
                 Space::with_width(Length::Shrink).into()
             };
 
+        let theme_label = match mode {
+            ThemeMode::Dark => "Claro",
+            ThemeMode::Light => "Oscuro",
+        };
+        let theme_btn = button(text(theme_label).size(11))
+            .padding([5, 10])
+            .style(theme::secondary_button(mode))
+            .on_press(Message::ToggleTheme);
+
+        let win_controls = row![
+            button(text("−").size(14))
+                .padding([4, 11])
+                .style(theme::window_control_button(mode, false))
+                .on_press(Message::MinimizeWindow),
+            button(text("□").size(12))
+                .padding([5, 11])
+                .style(theme::window_control_button(mode, false))
+                .on_press(Message::ToggleMaximizeWindow),
+            button(text("×").size(15))
+                .padding([3, 11])
+                .style(theme::window_control_button(mode, true))
+                .on_press(Message::CloseWindow),
+        ]
+        .spacing(2)
+        .align_y(Alignment::Center);
+
         container(
             row![
                 brand,
-                Space::with_width(Length::Fill),
-                layer_switch,
-                Space::with_width(Length::Fill),
+                Space::with_width(Length::Fixed(10.0)),
+                nav_tabs,
+                drag_spacer,
                 update_badge,
+                undo_btn,
                 theme_btn,
-                latest_undo,
+                Space::with_width(Length::Fixed(6.0)),
+                win_controls,
             ]
-            .spacing(10)
+            .spacing(6)
             .align_y(Alignment::Center),
         )
-        .padding([10, 14])
+        .padding([5, 10])
         .width(Length::Fill)
-        .style(theme::panel_container(mode))
+        .style(theme::titlebar_container(mode))
         .into()
     }
 
-    // ==================== CAPA SIMPLE (DÍA 1) ====================
+    // ==================== VISTA 1: ORGANIZAR ====================
 
-    fn view_simple_profiles(&self) -> Element<'_, Message> {
+    fn view_organize_sidebar(&self) -> Element<'_, Message> {
         let mode = self.theme_mode;
         let t = mode.tokens();
 
-        let mut list = Column::new().spacing(8);
+        let mut list = Column::new().spacing(6);
         for profile in &self.config.profiles {
             let is_active = profile.id == self.config.active_profile_id;
             let item = button(
                 column![
                     text(&profile.name).size(13),
                     text(&profile.description).size(11).color(t.muted),
-                    text(format!("{} reglas", profile.rules.len()))
-                        .size(10)
-                        .color(if is_active { t.accent } else { t.emerald }),
                 ]
-                .spacing(4),
+                .spacing(3),
             )
             .width(Length::Fill)
-            .padding(10)
+            .padding([10, 12])
             .style(theme::selectable_item(mode, is_active))
             .on_press(Message::SelectProfile(profile.id.clone()));
             list = list.push(item);
@@ -759,28 +781,27 @@ impl CrapSortApp {
 
         container(
             column![
-                text("1. ELIGE UN PERFIL").size(11).color(t.muted),
+                text("Perfiles").size(12).color(t.muted),
                 horizontal_rule(1),
                 scrollable(list).height(Length::Fill),
             ]
             .spacing(10),
         )
-        .padding(12)
-        .width(Length::Fixed(275.0))
+        .padding(14)
+        .width(Length::Fixed(245.0))
         .height(Length::Fill)
         .style(theme::panel_container(mode))
         .into()
     }
 
-    fn view_simple_workspace(&self) -> Element<'_, Message> {
+    fn view_organize_main(&self) -> Element<'_, Message> {
         let mode = self.theme_mode;
         let t = mode.tokens();
         let active = self.active_profile();
 
         let Some(plan) = &self.plan else {
-            // Estado vacío limpio con mascota y UNA sola acción clara (baseline-ui)
-            let mut pick_btn = button(text("Seleccionar carpeta para organizar").size(14))
-                .padding([12, 22])
+            let mut pick_btn = button(text("Seleccionar carpeta").size(14))
+                .padding([11, 24])
                 .style(theme::primary_button(mode));
             if !self.busy {
                 pick_btn = pick_btn.on_press(Message::PickFolderRequested);
@@ -788,17 +809,18 @@ impl CrapSortApp {
 
             let empty = column![
                 image(self.mascot.clone())
-                    .width(Length::Fixed(108.0))
-                    .height(Length::Fixed(108.0)),
-                text(format!("Perfil activo: {}", active.name))
-                    .size(18)
+                    .width(Length::Fixed(92.0))
+                    .height(Length::Fixed(92.0)),
+                text(format!("Organizar con {}", active.name))
+                    .size(20)
                     .color(t.text),
-                text("Primero verás exactamente qué carpetas se crearán (Dry-Run) sin tocar ningún archivo.")
+                text("Verás exactamente qué carpetas se crearán antes de mover un solo archivo.")
                     .size(13)
                     .color(t.muted),
+                Space::with_height(Length::Fixed(4.0)),
                 pick_btn,
             ]
-            .spacing(14)
+            .spacing(12)
             .align_x(Alignment::Center);
 
             return container(empty)
@@ -809,14 +831,14 @@ impl CrapSortApp {
                 .into();
         };
 
-        // Agrupar por carpeta raíz destino para una vista visual súper clara
-        let mut folder_groups: BTreeMap<String, (FolderIconKind, usize, usize)> = BTreeMap::new();
+        // Agrupar por carpeta destino limpia (sin prefijos ni iconos falsos)
+        let mut folder_groups: BTreeMap<String, (usize, usize)> = BTreeMap::new();
         for op in &plan.operations {
             if op.action == PlannedAction::Skip {
                 continue;
             }
             let top_folder = if op.action == PlannedAction::ProtectedProject {
-                "Proyectos Protegidos (intactos)".to_string()
+                "Proyectos protegidos".to_string()
             } else {
                 op.destination
                     .strip_prefix(&plan.root_dir)
@@ -825,54 +847,65 @@ impl CrapSortApp {
                     .map(|c| c.as_os_str().to_string_lossy().to_string())
                     .unwrap_or_else(|| op.category.clone())
             };
-            let icon = FolderIconKind::from_category(&op.category);
-            let entry = folder_groups.entry(top_folder).or_insert((icon, 0, 0));
+            let entry = folder_groups.entry(top_folder).or_insert((0, 0));
             if op.action == PlannedAction::Move {
-                entry.1 += 1;
+                entry.0 += 1;
             } else if op.action == PlannedAction::ProtectedProject {
-                entry.2 += 1;
+                entry.1 += 1;
             }
         }
 
         let mut cards = Column::new().spacing(8);
-        for (folder_name, (icon, moves, protected)) in folder_groups {
-            let count_text = if protected > 0 {
-                format!("{protected} protegidos")
-            } else {
-                format!("{moves} archivos")
-            };
-            let badge_color = if protected > 0 { t.amber } else { t.emerald };
-
+        if folder_groups.is_empty() {
             cards = cards.push(
                 container(
-                    row![
-                        container(text(icon.ui_badge()).size(11).color(badge_color))
-                            .padding([4, 8])
-                            .style(theme::badge_container(badge_color)),
-                        text(folder_name).size(14).color(t.text),
-                        Space::with_width(Length::Fill),
-                        text(count_text).size(12).color(t.muted),
-                    ]
-                    .spacing(10)
-                    .align_y(Alignment::Center),
+                    text("Esta carpeta ya está ordenada según el perfil seleccionado.")
+                        .size(13)
+                        .color(t.muted),
                 )
-                .padding([10, 14])
-                .width(Length::Fill)
-                .style(theme::elevated_card(mode)),
+                .padding(20)
+                .center_x(Length::Fill),
             );
+        } else {
+            for (folder_name, (moves, protected)) in folder_groups {
+                let (label, accent) = if protected > 0 {
+                    (format!("{protected} protegidos"), t.amber)
+                } else if moves == 1 {
+                    ("1 archivo".to_string(), t.emerald)
+                } else {
+                    (format!("{moves} archivos"), t.emerald)
+                };
+
+                cards = cards.push(
+                    container(
+                        row![
+                            text(folder_name).size(14).color(t.text),
+                            Space::with_width(Length::Fill),
+                            container(text(label).size(11).color(accent))
+                                .padding([3, 10])
+                                .style(theme::badge_container(accent)),
+                        ]
+                        .spacing(12)
+                        .align_y(Alignment::Center),
+                    )
+                    .padding([12, 16])
+                    .width(Length::Fill)
+                    .style(theme::elevated_card(mode)),
+                );
+            }
         }
 
         let mut pick_btn = button(text("Cambiar carpeta").size(12))
-            .padding([8, 12])
+            .padding([8, 14])
             .style(theme::secondary_button(mode));
         if !self.busy {
             pick_btn = pick_btn.on_press(Message::PickFolderRequested);
         }
 
-        let studio_btn = button(text("Personalizar en Studio").size(12))
-            .padding([8, 12])
+        let customize_btn = button(text("Ver detalle").size(12))
+            .padding([8, 14])
             .style(theme::secondary_button(mode))
-            .on_press(Message::SwitchLayer(AppLayer::Studio));
+            .on_press(Message::SwitchView(AppView::Customize));
 
         let mut apply_btn =
             button(text(format!("Organizar {} archivos", plan.movable_count())).size(13))
@@ -892,143 +925,126 @@ impl CrapSortApp {
             column![
                 row![
                     column![
-                        text("2. VISTA PREVIA DE TUS CARPETAS")
-                            .size(11)
-                            .color(t.muted),
-                        text(folder_str).size(13).color(t.accent),
+                        text(format!("Carpetas a crear ({})", active.name))
+                            .size(15)
+                            .color(t.text),
+                        text(folder_str).size(12).color(t.muted),
                     ]
                     .spacing(2),
                     Space::with_width(Length::Fill),
                     pick_btn,
-                    studio_btn,
+                    customize_btn,
                     apply_btn,
                 ]
                 .spacing(8)
                 .align_y(Alignment::Center),
-                container(text(&self.status_message).size(12).color(t.muted))
-                    .padding([8, 12])
-                    .width(Length::Fill)
-                    .style(theme::elevated_card(mode)),
+                text(&self.status_message).size(12).color(t.muted),
                 horizontal_rule(1),
                 scrollable(cards).height(Length::Fill),
             ]
-            .spacing(10),
+            .spacing(12),
         )
-        .padding(14)
+        .padding(16)
         .width(Length::Fill)
         .height(Length::Fill)
         .style(theme::panel_container(mode))
         .into()
     }
 
-    // ==================== CAPA STUDIO (PERSONALIZADO) ====================
+    // ==================== VISTA 2: PERSONALIZAR ====================
 
-    fn view_studio_sidebar(&self) -> Element<'_, Message> {
+    fn view_customize_sidebar(&self) -> Element<'_, Message> {
         let mode = self.theme_mode;
         let t = mode.tokens();
 
         let tabs = row![
-            button(text("Perfiles").size(12))
+            button(text("Estructura").size(12))
                 .width(Length::Fill)
                 .padding([6, 8])
                 .style(theme::selectable_item(
                     mode,
-                    self.studio_tab == StudioTab::Profiles
+                    self.customize_tab == CustomizeTab::Structure
                 ))
-                .on_press(Message::SwitchStudioTab(StudioTab::Profiles)),
+                .on_press(Message::SwitchCustomizeTab(CustomizeTab::Structure)),
             button(text("Reglas").size(12))
                 .width(Length::Fill)
                 .padding([6, 8])
                 .style(theme::selectable_item(
                     mode,
-                    self.studio_tab == StudioTab::Rules
+                    self.customize_tab == CustomizeTab::Rules
                 ))
-                .on_press(Message::SwitchStudioTab(StudioTab::Rules)),
+                .on_press(Message::SwitchCustomizeTab(CustomizeTab::Rules)),
         ]
         .spacing(6);
 
-        let content: Element<'_, Message> = match self.studio_tab {
-            StudioTab::Profiles => {
-                let mut list = Column::new().spacing(8);
+        let content: Element<'_, Message> = match self.customize_tab {
+            CustomizeTab::Structure => {
+                let mut list = Column::new().spacing(6);
                 for profile in &self.config.profiles {
                     let is_active = profile.id == self.config.active_profile_id;
-                    let item = button(
-                        column![
-                            text(&profile.name).size(13),
-                            text(&profile.description).size(10).color(t.muted),
-                            text(format!("{} reglas", profile.rules.len()))
-                                .size(10)
-                                .color(if is_active { t.accent } else { t.emerald }),
-                        ]
-                        .spacing(3),
-                    )
-                    .width(Length::Fill)
-                    .padding(9)
-                    .style(theme::selectable_item(mode, is_active))
-                    .on_press(Message::SelectProfile(profile.id.clone()));
+                    let item = button(text(&profile.name).size(13))
+                        .width(Length::Fill)
+                        .padding([8, 10])
+                        .style(theme::selectable_item(mode, is_active))
+                        .on_press(Message::SelectProfile(profile.id.clone()));
                     list = list.push(item);
                 }
 
                 let depth_controls = column![
                     horizontal_rule(1),
-                    text("DISEÑO DE CARPETAS (1 CLIC)").size(10).color(t.muted),
+                    text("Niveles de carpetas").size(12).color(t.muted),
                     row![
-                        button(text("Plano").size(11))
+                        button(text("1 nivel").size(11))
                             .width(Length::Fill)
-                            .padding([5, 6])
+                            .padding([6, 8])
                             .style(theme::secondary_button(mode))
                             .on_press(Message::ApplyDepthPreset(FolderDepthPreset::Flat)),
                         button(text("Por año").size(11))
                             .width(Length::Fill)
-                            .padding([5, 6])
+                            .padding([6, 8])
                             .style(theme::secondary_button(mode))
                             .on_press(Message::ApplyDepthPreset(FolderDepthPreset::ByYear)),
                     ]
                     .spacing(6),
                     row![
-                        button(text("Año/Mes").size(11))
+                        button(text("Año / Mes").size(11))
                             .width(Length::Fill)
-                            .padding([5, 6])
+                            .padding([6, 8])
                             .style(theme::secondary_button(mode))
                             .on_press(Message::ApplyDepthPreset(FolderDepthPreset::ByYearMonth)),
-                        button(text("Autor/Año").size(11))
+                        button(text("Autor / Año").size(11))
                             .width(Length::Fill)
-                            .padding([5, 6])
+                            .padding([6, 8])
                             .style(theme::secondary_button(mode))
                             .on_press(Message::ApplyDepthPreset(FolderDepthPreset::ByAuthorYear)),
                     ]
                     .spacing(6),
-                    button(text("+ Clonar perfil activo").size(11))
+                    button(text("+ Clonar perfil").size(12))
                         .width(Length::Fill)
-                        .padding([6, 8])
+                        .padding([7, 10])
                         .style(theme::secondary_button(mode))
                         .on_press(Message::CloneActiveProfileRequested),
                 ]
-                .spacing(6);
+                .spacing(8);
 
                 column![scrollable(list).height(Length::Fill), depth_controls]
-                    .spacing(8)
+                    .spacing(10)
                     .into()
             }
-            StudioTab::Rules => {
+            CustomizeTab::Rules => {
                 let active = self.active_profile();
                 let form = column![
-                    text(format!("Reglas en '{}'", active.name))
-                        .size(12)
-                        .color(t.accent),
-                    text("Extensión (ej. .mnota, .fits)")
-                        .size(10)
-                        .color(t.muted),
+                    text("Extensión (ej. .mnota)").size(11).color(t.muted),
                     text_input(".mnota", &self.new_rule_ext)
                         .on_input(Message::RuleExtChanged)
                         .style(theme::hud_input(mode))
                         .size(12),
-                    text("Carpeta / Categoría").size(10).color(t.muted),
-                    text_input("Notas_Custom", &self.new_rule_category)
+                    text("Carpeta destino").size(11).color(t.muted),
+                    text_input("Notas", &self.new_rule_category)
                         .on_input(Message::RuleCategoryChanged)
                         .style(theme::hud_input(mode))
                         .size(12),
-                    text("Extractor").size(10).color(t.muted),
+                    text("Extractor").size(11).color(t.muted),
                     pick_list(
                         &ExtractorChoice::ALL[..],
                         Some(self.new_rule_extractor),
@@ -1036,15 +1052,15 @@ impl CrapSortApp {
                     )
                     .width(Length::Fill)
                     .text_size(12),
-                    text("Plantilla destino").size(10).color(t.muted),
+                    text("Plantilla").size(11).color(t.muted),
                     text_input(
-                        "{categoria}/{anio}/{nombre_original}.{ext}",
+                        "{categoria}/{nombre_original}.{ext}",
                         &self.new_rule_template,
                     )
                     .on_input(Message::RuleTemplateChanged)
                     .style(theme::hud_input(mode))
                     .size(12),
-                    text("Regex opcional").size(10).color(t.muted),
+                    text("Regex opcional").size(11).color(t.muted),
                     text_input(
                         r"^(?P<autor>[^-]+)-(?P<anio>\d{4})-(?P<titulo>.+)$",
                         &self.new_rule_regex,
@@ -1052,29 +1068,24 @@ impl CrapSortApp {
                     .on_input(Message::RuleRegexChanged)
                     .style(theme::hud_input(mode))
                     .size(12),
-                    button(text("+ Añadir / Actualizar Regla").size(12))
+                    button(text("+ Guardar regla").size(12))
                         .width(Length::Fill)
-                        .padding([7, 10])
+                        .padding([8, 10])
                         .style(theme::primary_button(mode))
                         .on_press(Message::AddCustomRuleRequested),
                     horizontal_rule(1),
-                    text(format!("Config: {}", self.config_repo.path().display()))
-                        .size(10)
-                        .color(t.muted),
                 ]
-                .spacing(5);
+                .spacing(6);
 
-                let mut existing = Column::new().spacing(4);
+                let mut existing = Column::new().spacing(6);
                 for r in &active.rules {
                     let rule_id = r.id.clone();
                     existing = existing.push(
                         container(
                             row![
                                 column![
-                                    text(format!("{} → {}", r.extensions.join(", "), r.category))
-                                        .size(11)
-                                        .color(t.text),
-                                    text(r.destination_template.clone()).size(10).color(t.muted),
+                                    text(r.category.clone()).size(12).color(t.text),
+                                    text(r.extensions.join(", ")).size(10).color(t.muted),
                                 ]
                                 .spacing(2)
                                 .width(Length::Fill),
@@ -1086,7 +1097,7 @@ impl CrapSortApp {
                             .spacing(6)
                             .align_y(Alignment::Center),
                         )
-                        .padding(6)
+                        .padding([6, 8])
                         .width(Length::Fill)
                         .style(theme::elevated_card(mode)),
                     );
@@ -1098,49 +1109,35 @@ impl CrapSortApp {
             }
         };
 
-        container(
-            column![
-                text("STUDIO // PERFILES Y REGLAS").size(11).color(t.muted),
-                tabs,
-                horizontal_rule(1),
-                content,
-            ]
-            .spacing(8),
-        )
-        .padding(10)
-        .width(Length::Fixed(265.0))
-        .height(Length::Fill)
-        .style(theme::panel_container(mode))
-        .into()
+        container(column![tabs, horizontal_rule(1), content].spacing(10))
+            .padding(12)
+            .width(Length::Fixed(255.0))
+            .height(Length::Fill)
+            .style(theme::panel_container(mode))
+            .into()
     }
 
-    fn view_studio_diff(&self) -> Element<'_, Message> {
+    fn view_customize_diff(&self) -> Element<'_, Message> {
         let mode = self.theme_mode;
         let t = mode.tokens();
 
-        let folder_label = self
-            .selected_folder
-            .as_ref()
-            .map(|p| p.display().to_string())
-            .unwrap_or_else(|| "Ninguna carpeta seleccionada".to_string());
-
-        let mut pick_btn = button(text("Seleccionar carpeta").size(12))
+        let mut pick_btn = button(text("Carpeta").size(12))
             .padding([7, 12])
-            .style(theme::primary_button(mode));
+            .style(theme::secondary_button(mode));
         if !self.busy {
             pick_btn = pick_btn.on_press(Message::PickFolderRequested);
         }
 
-        let mut rescan_btn = button(text("Re-escanear").size(12))
-            .padding([7, 10])
+        let mut rescan_btn = button(text("Actualizar").size(12))
+            .padding([7, 12])
             .style(theme::secondary_button(mode));
         if !self.busy && self.selected_folder.is_some() {
             rescan_btn = rescan_btn.on_press(Message::RescanRequested);
         }
 
         let can_apply = !self.busy && self.plan.as_ref().is_some_and(|p| p.movable_count() > 0);
-        let mut apply_btn = button(text("Aplicar cambios").size(12))
-            .padding([7, 14])
+        let mut apply_btn = button(text("Aplicar").size(12))
+            .padding([7, 16])
             .style(theme::primary_button(mode));
         if can_apply {
             apply_btn = apply_btn.on_press(Message::ExecutePlanRequested);
@@ -1155,184 +1152,139 @@ impl CrapSortApp {
         .spacing(8)
         .align_y(Alignment::Center);
 
-        let status_strip = container(
-            column![
-                text(folder_label).size(12).color(t.accent),
-                text(&self.status_message).size(11).color(t.muted),
-            ]
-            .spacing(3),
-        )
-        .padding([8, 10])
-        .width(Length::Fill)
-        .style(theme::elevated_card(mode));
-
-        let metrics: Element<'_, Message> = if let Some(plan) = &self.plan {
-            let filter_bar = row![
-                text_input(
-                    "Filtrar por archivo, categoría o destino...",
-                    &self.diff_search
-                )
-                .on_input(Message::DiffSearchChanged)
-                .style(theme::hud_input(mode))
-                .size(12)
-                .width(Length::Fill),
+        let filter_section: Element<'_, Message> = if self.plan.is_some() {
+            row![
+                text_input("Buscar archivo o carpeta...", &self.diff_search)
+                    .on_input(Message::DiffSearchChanged)
+                    .style(theme::hud_input(mode))
+                    .size(12)
+                    .width(Length::Fill),
                 filter_button(mode, "Todos", DiffFilter::All, self.diff_filter),
                 filter_button(mode, "Mover", DiffFilter::Move, self.diff_filter),
-                filter_button(mode, "Proy.", DiffFilter::Protected, self.diff_filter),
-                filter_button(mode, "Colis.", DiffFilter::Collision, self.diff_filter),
-                filter_button(mode, "Skip", DiffFilter::Skip, self.diff_filter),
+                filter_button(mode, "Proyectos", DiffFilter::Protected, self.diff_filter),
+                filter_button(mode, "Colisiones", DiffFilter::Collision, self.diff_filter),
             ]
             .spacing(6)
-            .align_y(Alignment::Center);
-
-            column![
-                row![
-                    metric_pill("TOTAL", plan.total_count(), t.text, t.muted),
-                    metric_pill("A MOVER", plan.movable_count(), t.emerald, t.muted),
-                    metric_pill("PROYECTOS", plan.protected_count(), t.amber, t.muted),
-                    metric_pill("COLISIONES", plan.collision_count(), t.red, t.muted),
-                    metric_pill("OMITIDOS", plan.skipped_count(), t.muted, t.muted),
-                ]
-                .spacing(6),
-                filter_bar,
-            ]
-            .spacing(8)
+            .align_y(Alignment::Center)
             .into()
         } else {
             Space::with_height(Length::Shrink).into()
         };
 
         let table_header = row![
-            text("ARCHIVO")
-                .size(10)
+            text("Archivo")
+                .size(11)
                 .color(t.muted)
                 .width(Length::FillPortion(3)),
-            text("CARPETA / META")
-                .size(10)
+            text("Carpeta")
+                .size(11)
                 .color(t.muted)
                 .width(Length::FillPortion(2)),
-            text("RUTA DESTINO (DRY-RUN)")
-                .size(10)
+            text("Destino")
+                .size(11)
                 .color(t.muted)
                 .width(Length::FillPortion(4)),
         ]
         .padding([4, 10]);
 
-        let diff_rows: Element<'_, Message> = if let Some(plan) = &self.plan {
-            let query = self.diff_search.trim().to_ascii_lowercase();
-            let mut list = Column::new().spacing(6);
-            for op in &plan.operations {
-                if !self.diff_filter.matches(op.action) {
-                    continue;
-                }
-                let src_name = op
-                    .source
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("?");
-                let rel_dest = op
-                    .destination
-                    .strip_prefix(&plan.root_dir)
-                    .unwrap_or(&op.destination)
-                    .display()
-                    .to_string();
+        let diff_rows: Element<'_, Message> =
+            if let Some(plan) = &self.plan {
+                let query = self.diff_search.trim().to_ascii_lowercase();
+                let mut list = Column::new().spacing(6);
+                for op in &plan.operations {
+                    if !self.diff_filter.matches(op.action) {
+                        continue;
+                    }
+                    let src_name = op
+                        .source
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("?");
+                    let rel_dest = op
+                        .destination
+                        .strip_prefix(&plan.root_dir)
+                        .unwrap_or(&op.destination)
+                        .display()
+                        .to_string();
 
-                if !query.is_empty()
-                    && !src_name.to_ascii_lowercase().contains(&query)
-                    && !rel_dest.to_ascii_lowercase().contains(&query)
-                    && !op.category.to_ascii_lowercase().contains(&query)
-                {
-                    continue;
-                }
+                    if !query.is_empty()
+                        && !src_name.to_ascii_lowercase().contains(&query)
+                        && !rel_dest.to_ascii_lowercase().contains(&query)
+                        && !op.category.to_ascii_lowercase().contains(&query)
+                    {
+                        continue;
+                    }
 
-                let is_selected = self.selected_op_id == Some(op.id);
-                let (tag, color) = match op.action {
-                    PlannedAction::Move => ("MOVE", t.emerald),
-                    PlannedAction::ProtectedProject => ("PROYECTO", t.amber),
-                    PlannedAction::Collision => ("COLISIÓN", t.red),
-                    PlannedAction::Skip => ("SKIP", t.muted),
-                };
+                    let is_selected = self.selected_op_id == Some(op.id);
+                    let (tag, color) = match op.action {
+                        PlannedAction::Move => ("Mover", t.emerald),
+                        PlannedAction::ProtectedProject => ("Protegido", t.amber),
+                        PlannedAction::Collision => ("Colisión", t.red),
+                        PlannedAction::Skip => ("Omitido", t.muted),
+                    };
 
-                let icon_badge = FolderIconKind::from_category(&op.category).ui_badge();
-                let meta_summary = format!(
-                    "{icon_badge} {}",
-                    op.metadata
-                        .pdf_classification
-                        .map(|c| c.as_folder_label().to_string())
-                        .unwrap_or_else(|| op.category.clone())
-                );
-
-                let row_btn = button(
-                    row![
-                        column![
-                            text(src_name).size(12).color(t.text),
-                            container(text(tag).size(9).color(color))
-                                .padding([1, 6])
-                                .style(theme::badge_container(color)),
+                    let row_btn = button(
+                        row![
+                            column![
+                                text(src_name).size(12).color(t.text),
+                                text(tag).size(10).color(color),
+                            ]
+                            .spacing(2)
+                            .width(Length::FillPortion(3)),
+                            text(&op.category)
+                                .size(11)
+                                .color(t.muted)
+                                .width(Length::FillPortion(2)),
+                            text(rel_dest)
+                                .size(11)
+                                .color(if op.action == PlannedAction::Collision {
+                                    t.red
+                                } else {
+                                    t.accent
+                                })
+                                .width(Length::FillPortion(4)),
                         ]
-                        .spacing(3)
-                        .width(Length::FillPortion(3)),
-                        text(meta_summary)
-                            .size(11)
-                            .color(t.muted)
-                            .width(Length::FillPortion(2)),
-                        text(rel_dest)
-                            .size(11)
-                            .color(if op.action == PlannedAction::Collision {
-                                t.red
-                            } else {
-                                t.accent
-                            })
-                            .width(Length::FillPortion(4)),
-                    ]
-                    .spacing(8)
-                    .align_y(Alignment::Center),
-                )
-                .padding([7, 10])
-                .width(Length::Fill)
-                .style(theme::selectable_item(mode, is_selected))
-                .on_press(Message::SelectOperation(op.id));
+                        .spacing(8)
+                        .align_y(Alignment::Center),
+                    )
+                    .padding([8, 10])
+                    .width(Length::Fill)
+                    .style(theme::selectable_item(mode, is_selected))
+                    .on_press(Message::SelectOperation(op.id));
 
-                list = list.push(row_btn);
-            }
-            scrollable(list).height(Length::Fill).into()
-        } else {
-            container(
-                column![
-                    image(self.mascot.clone())
-                        .width(Length::Fixed(72.0))
-                        .height(Length::Fixed(72.0)),
-                    text("Selecciona una carpeta para ver el Diff en vivo sin modificar archivos.")
-                        .size(13)
-                        .color(t.muted),
-                ]
-                .spacing(10)
-                .align_x(Alignment::Center),
+                    list = list.push(row_btn);
+                }
+                scrollable(list).height(Length::Fill).into()
+            } else {
+                container(
+                text("Selecciona una carpeta para revisar y ajustar cada archivo antes de moverlo.")
+                    .size(13)
+                    .color(t.muted),
             )
             .center_x(Length::Fill)
             .center_y(Length::Fill)
             .into()
-        };
+            };
 
         container(
             column![
                 toolbar,
-                status_strip,
-                metrics,
+                text(&self.status_message).size(12).color(t.muted),
+                filter_section,
                 horizontal_rule(1),
                 table_header,
                 diff_rows,
             ]
-            .spacing(8),
+            .spacing(10),
         )
-        .padding(10)
+        .padding(14)
         .width(Length::Fill)
         .height(Length::Fill)
         .style(theme::panel_container(mode))
         .into()
     }
 
-    fn view_studio_inspector(&self) -> Element<'_, Message> {
+    fn view_customize_inspector(&self) -> Element<'_, Message> {
         let mode = self.theme_mode;
         let t = mode.tokens();
 
@@ -1343,62 +1295,44 @@ impl CrapSortApp {
         });
 
         let inspector_section: Element<'_, Message> = if let Some(op) = selected_op {
-            let mut details = Column::new().spacing(5);
             let name = op
                 .source
                 .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("?");
-            details = details.push(text(name).size(13).color(t.accent));
 
-            if let Some(pages) = op.metadata.page_count {
-                details = details.push(
-                    text(format!(
-                        "Páginas: {pages} · Orientación: {:?}",
-                        op.metadata.orientation
-                    ))
-                    .size(11)
-                    .color(t.muted),
-                );
-            }
-            if let Some(reason) = &op.reason {
-                details = details.push(text(reason).size(11).color(t.amber));
-            }
-
-            let editor = column![
-                text("Autor").size(10).color(t.muted),
-                text_input("Desconocido", &self.inspector_author)
-                    .on_input(Message::InspectorAuthorChanged)
-                    .style(theme::hud_input(mode))
-                    .size(12),
-                text("Título").size(10).color(t.muted),
-                text_input("Título del documento", &self.inspector_title)
-                    .on_input(Message::InspectorTitleChanged)
-                    .style(theme::hud_input(mode))
-                    .size(12),
-                text("Categoría / Carpeta").size(10).color(t.muted),
-                text_input("Categoría destino", &self.inspector_category)
+            column![
+                text(name).size(13).color(t.accent),
+                text("Carpeta").size(11).color(t.muted),
+                text_input("Carpeta destino", &self.inspector_category)
                     .on_input(Message::InspectorCategoryChanged)
                     .style(theme::hud_input(mode))
                     .size(12),
-                text("Año").size(10).color(t.muted),
-                text_input("2026", &self.inspector_year)
+                text("Autor").size(11).color(t.muted),
+                text_input("Opcional", &self.inspector_author)
+                    .on_input(Message::InspectorAuthorChanged)
+                    .style(theme::hud_input(mode))
+                    .size(12),
+                text("Título").size(11).color(t.muted),
+                text_input("Opcional", &self.inspector_title)
+                    .on_input(Message::InspectorTitleChanged)
+                    .style(theme::hud_input(mode))
+                    .size(12),
+                text("Año").size(11).color(t.muted),
+                text_input("Opcional", &self.inspector_year)
                     .on_input(Message::InspectorYearChanged)
                     .style(theme::hud_input(mode))
                     .size(12),
-                button(text("Recalcular destino en vivo").size(12))
+                button(text("Actualizar destino").size(12))
                     .width(Length::Fill)
-                    .padding([7, 10])
+                    .padding([8, 10])
                     .style(theme::primary_button(mode))
                     .on_press(Message::ApplyInspectorChanges),
             ]
-            .spacing(5);
-
-            column![details, horizontal_rule(1), editor]
-                .spacing(8)
-                .into()
+            .spacing(6)
+            .into()
         } else {
-            text("Selecciona un archivo del Diff para editar Autor, Título o Categoría antes de moverlo.")
+            text("Haz clic en un archivo de la lista para editar su carpeta o metadatos.")
                 .size(12)
                 .color(t.muted)
                 .into()
@@ -1406,10 +1340,9 @@ impl CrapSortApp {
 
         let mut history_list = Column::new().spacing(6);
         for batch in self.batches.iter().take(5) {
-            let short_id = &batch.id.to_string()[..8];
-            let ts = batch.timestamp.format("%Y-%m-%d %H:%M").to_string();
+            let ts = batch.timestamp.format("%d/%m %H:%M").to_string();
             let status_row: Element<'_, Message> = if batch.rolled_back {
-                text("REVERTIDO").size(10).color(t.muted).into()
+                text("Revertido").size(10).color(t.muted).into()
             } else {
                 let mut btn = button(text("Deshacer").size(11))
                     .padding([4, 8])
@@ -1424,12 +1357,10 @@ impl CrapSortApp {
                 container(
                     row![
                         column![
-                            text(format!("#{short_id} · {} movs", batch.moves.len()))
-                                .size(11)
+                            text(format!("{} archivos", batch.moves.len()))
+                                .size(12)
                                 .color(t.text),
-                            text(format!("{ts} · {}", batch.profile_id))
-                                .size(10)
-                                .color(t.muted),
+                            text(ts).size(10).color(t.muted),
                         ]
                         .spacing(2),
                         Space::with_width(Length::Fill),
@@ -1437,7 +1368,7 @@ impl CrapSortApp {
                     ]
                     .align_y(Alignment::Center),
                 )
-                .padding(8)
+                .padding([7, 10])
                 .width(Length::Fill)
                 .style(theme::elevated_card(mode)),
             );
@@ -1445,18 +1376,18 @@ impl CrapSortApp {
 
         container(
             column![
-                text("INSPECTOR DE METADATOS").size(11).color(t.muted),
+                text("Editar archivo").size(12).color(t.muted),
                 horizontal_rule(1),
                 inspector_section,
                 Space::with_height(Length::Fixed(8.0)),
                 horizontal_rule(1),
-                text("HISTORIAL SQLITE (ROLLBACK)").size(11).color(t.muted),
+                text("Historial").size(12).color(t.muted),
                 scrollable(history_list).height(Length::Fill),
             ]
             .spacing(8),
         )
-        .padding(10)
-        .width(Length::Fixed(285.0))
+        .padding(12)
+        .width(Length::Fixed(275.0))
         .height(Length::Fill)
         .style(theme::panel_container(mode))
         .into()
@@ -1470,28 +1401,10 @@ fn filter_button(
     current: DiffFilter,
 ) -> Element<'_, Message> {
     button(text(label).size(11))
-        .padding([5, 8])
+        .padding([5, 9])
         .style(theme::selectable_item(mode, current == target))
         .on_press(Message::DiffFilterChanged(target))
         .into()
-}
-
-fn metric_pill(
-    label: &str,
-    count: usize,
-    color: iced::Color,
-    muted: iced::Color,
-) -> Element<'_, Message> {
-    container(
-        Row::new()
-            .push(text(label).size(10).color(muted))
-            .push(text(count.to_string()).size(12).color(color))
-            .spacing(6)
-            .align_y(Alignment::Center),
-    )
-    .padding([4, 9])
-    .style(theme::badge_container(color))
-    .into()
 }
 
 fn non_empty(s: &str) -> Option<String> {

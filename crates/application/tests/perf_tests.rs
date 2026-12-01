@@ -50,17 +50,17 @@ fn benchmarks_1000_mixed_files_parallel_plan_execute_and_rollback() {
     let exec_ms = exec_start.elapsed().as_millis();
     assert_eq!(batch.moves.len(), total_files);
 
-    // Verificar que las carpetas numeradas con iconos fueron creadas
-    assert!(root.join("01_Documentos").exists());
-    assert!(root.join("02_Imagenes").exists());
-    assert!(root.join("03_Audio").exists());
-    assert!(root.join("04_Video").exists());
-    assert!(root.join("05_Datos_y_BI").exists());
-    assert!(root.join("06_Codigo_y_Scripts").exists());
-    assert!(root.join("07_Diseno_y_3D").exists());
-    assert!(root.join("08_Fuentes").exists());
-    assert!(root.join("09_Paquetes_e_Instaladores").exists());
-    assert!(root.join("10_Comprimidos").exists());
+    // Verificar que las carpetas limpias sin prefijos ni iconos fueron creadas
+    assert!(root.join("Notas y Texto").exists());
+    assert!(root.join("Imagenes").exists());
+    assert!(root.join("Audio").exists());
+    assert!(root.join("Video").exists());
+    assert!(root.join("Datos y BI").exists());
+    assert!(root.join("Codigo").exists());
+    assert!(root.join("Diseno y 3D").exists());
+    assert!(root.join("Fuentes").exists());
+    assert!(root.join("Instaladores").exists());
+    assert!(root.join("Comprimidos").exists());
 
     // 3. Medir Rollback exacto de los 1000 archivos
     let rb_start = Instant::now();

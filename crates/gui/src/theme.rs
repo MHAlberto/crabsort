@@ -1,7 +1,7 @@
 use iced::widget::{button, container, text_input};
 use iced::{Background, Border, Color, Theme};
 
-/// Paleta cromática unificada (soporta Precision HUD Oscuro y Clean Studio Claro).
+/// Paleta cromática unificada (Oscuro Precision HUD y Claro Clean Studio).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ThemeMode {
     Dark,
@@ -27,13 +27,13 @@ impl ThemeMode {
     pub const fn tokens(self) -> Tokens {
         match self {
             Self::Dark => Tokens {
-                bg: Color::from_rgb(0.043, 0.051, 0.063),       // #0B0D10
-                panel: Color::from_rgb(0.075, 0.090, 0.122),    // #13171F
-                elevated: Color::from_rgb(0.102, 0.125, 0.173), // #1A202C
-                border: Color::from_rgb(0.129, 0.153, 0.196),   // #212732
-                text: Color::from_rgb(0.898, 0.922, 0.953),     // #E5EBF3
-                muted: Color::from_rgb(0.545, 0.588, 0.659),    // #8B96A8
-                accent: Color::from_rgb(0.0, 0.898, 1.0),       // #00E5FF
+                bg: Color::from_rgb(0.047, 0.055, 0.071),       // #0C0E12
+                panel: Color::from_rgb(0.078, 0.094, 0.125),    // #141820
+                elevated: Color::from_rgb(0.106, 0.129, 0.173), // #1B212C
+                border: Color::from_rgb(0.145, 0.173, 0.220),   // #252C38
+                text: Color::from_rgb(0.918, 0.937, 0.961),     // #EAEFF5
+                muted: Color::from_rgb(0.553, 0.600, 0.675),    // #8D99AC
+                accent: Color::from_rgb(0.0, 0.878, 0.980),     // #00E0FA
                 accent_ink: Color::from_rgb(0.043, 0.051, 0.063),
                 emerald: Color::from_rgb(0.063, 0.725, 0.506), // #10B981
                 amber: Color::from_rgb(0.961, 0.620, 0.043),   // #F59E0B
@@ -42,10 +42,10 @@ impl ThemeMode {
             Self::Light => Tokens {
                 bg: Color::from_rgb(0.965, 0.973, 0.984),       // #F6F8FB
                 panel: Color::from_rgb(1.0, 1.0, 1.0),          // #FFFFFF
-                elevated: Color::from_rgb(0.945, 0.961, 0.976), // #F1F5F9
-                border: Color::from_rgb(0.863, 0.890, 0.922),   // #DCE3EB
-                text: Color::from_rgb(0.059, 0.090, 0.165),     // #0F172A
-                muted: Color::from_rgb(0.353, 0.416, 0.502),    // #5A6A80
+                elevated: Color::from_rgb(0.949, 0.961, 0.976), // #F2F5F9
+                border: Color::from_rgb(0.867, 0.894, 0.925),   // #DDE4EC
+                text: Color::from_rgb(0.067, 0.098, 0.165),     // #11192A
+                muted: Color::from_rgb(0.388, 0.447, 0.529),    // #637287
                 accent: Color::from_rgb(0.008, 0.518, 0.780),   // #0284C7
                 accent_ink: Color::from_rgb(1.0, 1.0, 1.0),
                 emerald: Color::from_rgb(0.020, 0.588, 0.412), // #059669
@@ -59,8 +59,8 @@ impl ThemeMode {
         let t = self.tokens();
         Theme::custom(
             match self {
-                Self::Dark => "CrapSort Precision HUD".to_string(),
-                Self::Light => "CrapSort Clean Studio".to_string(),
+                Self::Dark => "CrapSort Oscuro".to_string(),
+                Self::Light => "CrapSort Claro".to_string(),
             },
             iced::theme::Palette {
                 background: t.bg,
@@ -78,6 +78,25 @@ pub fn root_container(mode: ThemeMode) -> impl Fn(&Theme) -> container::Style {
     move |_theme: &Theme| container::Style {
         background: Some(Background::Color(t.bg)),
         text_color: Some(t.text),
+        border: Border {
+            color: t.border,
+            width: 1.0,
+            radius: 0.0.into(),
+        },
+        ..Default::default()
+    }
+}
+
+pub fn titlebar_container(mode: ThemeMode) -> impl Fn(&Theme) -> container::Style {
+    let t = mode.tokens();
+    move |_theme: &Theme| container::Style {
+        background: Some(Background::Color(t.panel)),
+        text_color: Some(t.text),
+        border: Border {
+            color: t.border,
+            width: 1.0,
+            radius: 0.0.into(),
+        },
         ..Default::default()
     }
 }
@@ -90,7 +109,7 @@ pub fn panel_container(mode: ThemeMode) -> impl Fn(&Theme) -> container::Style {
         border: Border {
             color: t.border,
             width: 1.0,
-            radius: 8.0.into(),
+            radius: 10.0.into(),
         },
         ..Default::default()
     }
@@ -104,7 +123,7 @@ pub fn elevated_card(mode: ThemeMode) -> impl Fn(&Theme) -> container::Style {
         border: Border {
             color: t.border,
             width: 1.0,
-            radius: 6.0.into(),
+            radius: 8.0.into(),
         },
         ..Default::default()
     }
@@ -112,12 +131,12 @@ pub fn elevated_card(mode: ThemeMode) -> impl Fn(&Theme) -> container::Style {
 
 pub fn badge_container(accent: Color) -> impl Fn(&Theme) -> container::Style {
     move |_theme: &Theme| container::Style {
-        background: Some(Background::Color(Color { a: 0.13, ..accent })),
+        background: Some(Background::Color(Color { a: 0.12, ..accent })),
         text_color: Some(accent),
         border: Border {
-            color: Color { a: 0.40, ..accent },
+            color: Color { a: 0.35, ..accent },
             width: 1.0,
-            radius: 4.0.into(),
+            radius: 5.0.into(),
         },
         ..Default::default()
     }
@@ -132,7 +151,7 @@ pub fn primary_button(mode: ThemeMode) -> impl Fn(&Theme, button::Status) -> but
                 ..t.accent
             },
             button::Status::Pressed => Color {
-                a: 0.75,
+                a: 0.76,
                 ..t.accent
             },
             button::Status::Disabled => t.elevated,
@@ -148,7 +167,7 @@ pub fn primary_button(mode: ThemeMode) -> impl Fn(&Theme, button::Status) -> but
             border: Border {
                 color: bg,
                 width: 1.0,
-                radius: 6.0.into(),
+                radius: 7.0.into(),
             },
             ..Default::default()
         }
@@ -173,7 +192,7 @@ pub fn secondary_button(mode: ThemeMode) -> impl Fn(&Theme, button::Status) -> b
             border: Border {
                 color: border,
                 width: 1.0,
-                radius: 6.0.into(),
+                radius: 7.0.into(),
             },
             ..Default::default()
         }
@@ -186,7 +205,7 @@ pub fn danger_button(mode: ThemeMode) -> impl Fn(&Theme, button::Status) -> butt
         let bg = match status {
             button::Status::Hovered => Color { a: 0.24, ..t.red },
             button::Status::Disabled => t.panel,
-            _ => Color { a: 0.13, ..t.red },
+            _ => Color { a: 0.12, ..t.red },
         };
         button::Style {
             background: Some(Background::Color(bg)),
@@ -195,9 +214,9 @@ pub fn danger_button(mode: ThemeMode) -> impl Fn(&Theme, button::Status) -> butt
                 _ => t.red,
             },
             border: Border {
-                color: Color { a: 0.45, ..t.red },
+                color: Color { a: 0.42, ..t.red },
                 width: 1.0,
-                radius: 6.0.into(),
+                radius: 7.0.into(),
             },
             ..Default::default()
         }
@@ -212,22 +231,57 @@ pub fn selectable_item(
     move |_theme: &Theme, status: button::Status| {
         let bg = if active {
             Color {
-                a: 0.13,
+                a: 0.12,
                 ..t.accent
             }
         } else if matches!(status, button::Status::Hovered) {
             t.elevated
         } else {
-            t.panel
+            Color::TRANSPARENT
         };
-        let border = if active { t.accent } else { t.border };
+        let border = if active {
+            Color {
+                a: 0.65,
+                ..t.accent
+            }
+        } else if matches!(status, button::Status::Hovered) {
+            t.border
+        } else {
+            Color::TRANSPARENT
+        };
         button::Style {
             background: Some(Background::Color(bg)),
             text_color: if active { t.accent } else { t.text },
             border: Border {
                 color: border,
                 width: 1.0,
-                radius: 6.0.into(),
+                radius: 7.0.into(),
+            },
+            ..Default::default()
+        }
+    }
+}
+
+pub fn window_control_button(
+    mode: ThemeMode,
+    is_close: bool,
+) -> impl Fn(&Theme, button::Status) -> button::Style {
+    let t = mode.tokens();
+    move |_theme: &Theme, status: button::Status| {
+        let (bg, text_color) = match status {
+            button::Status::Hovered if is_close => (t.red, Color::WHITE),
+            button::Status::Pressed if is_close => (Color { a: 0.8, ..t.red }, Color::WHITE),
+            button::Status::Hovered => (t.elevated, t.text),
+            button::Status::Pressed => (t.border, t.text),
+            _ => (Color::TRANSPARENT, t.muted),
+        };
+        button::Style {
+            background: Some(Background::Color(bg)),
+            text_color,
+            border: Border {
+                color: Color::TRANSPARENT,
+                width: 0.0,
+                radius: 5.0.into(),
             },
             ..Default::default()
         }
@@ -247,13 +301,13 @@ pub fn hud_input(mode: ThemeMode) -> impl Fn(&Theme, text_input::Status) -> text
             border: Border {
                 color: border,
                 width: 1.0,
-                radius: 6.0.into(),
+                radius: 7.0.into(),
             },
             icon: t.muted,
             placeholder: t.muted,
             value: t.text,
             selection: Color {
-                a: 0.28,
+                a: 0.25,
                 ..t.accent
             },
         }

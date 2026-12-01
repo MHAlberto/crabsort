@@ -144,7 +144,7 @@ pub struct Profile {
     pub project_markers: Vec<String>,
     #[serde(default = "default_true")]
     pub protect_projects: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub apply_folder_icons: bool,
     #[serde(default = "default_project_template")]
     pub project_template: String,
