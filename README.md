@@ -4,15 +4,18 @@
 
 # CrapSort
 
-**Organizador nativo de archivos de oficina, bibliotecas matemáticas y proyectos de código — 100% en Rust.**
+**Organizador nativo de archivos de oficina, bibliotecas científicas, proyectos de código y multimedia — 100% en Rust.**
 
 [![CI](https://github.com/MHAlberto/crabsort/actions/workflows/ci.yml/badge.svg)](https://github.com/MHAlberto/crabsort/actions/workflows/ci.yml)
 [![Release](https://github.com/MHAlberto/crabsort/actions/workflows/release.yml/badge.svg)](https://github.com/MHAlberto/crabsort/releases)
 [![Pages](https://github.com/MHAlberto/crabsort/actions/workflows/pages.yml/badge.svg)](https://mhalberto.github.io/crabsort/)
-![Rust](https://img.shields.io/badge/Rust-100%25_Native-orange?logo=rust)
-![License](https://img.shields.io/badge/License-MIT-00E5FF)
+[![Version](https://img.shields.io/badge/version-v0.4.0-ff6b35)](https://github.com/MHAlberto/crabsort/releases/tag/v0.4.0)
+[![Rust](https://img.shields.io/badge/Rust-100%25_Native-orange?logo=rust)](https://www.rust-lang.org/)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-0078D6)](https://github.com/MHAlberto/crabsort/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-00E5FF)](LICENSE)
+[![Contributors](https://img.shields.io/github/contributors/MHAlberto/crabsort?color=brightgreen)](#-contribuidores)
 
-[**Portal Web, Descargas & Roadmap →**](https://mhalberto.github.io/crabsort/) · [**GitHub Releases**](https://github.com/MHAlberto/crabsort/releases) · [**Auditoría y Roadmap Completo**](ROADMAP.md)
+[**Portal Web, Descargas & Simulador →**](https://mhalberto.github.io/crabsort/) · [**GitHub Releases**](https://github.com/MHAlberto/crabsort/releases) · [**Roadmap (`v0.1` → `v1.0`)**](ROADMAP.md) · [**Contribuir**](CONTRIBUTING.md)
 
 </div>
 
@@ -20,21 +23,37 @@
 
 ## ¿Qué es CrapSort?
 
-**CrapSort** (*"organizar todo tu crap"* + guiño al *crab* de Rust) es una aplicación de escritorio **100% nativa** para **Windows y Linux** construida con **Arquitectura Hexagonal** y una interfaz **Precision HUD** en **Iced (MVU)**.
+**CrapSort** (*"organizar todo tu crap"* + guiño al *crab* de Rust) es una aplicación de escritorio **100% nativa** para **Windows y Linux** construida con **Arquitectura Hexagonal** y una interfaz en **Iced (MVU)** con renderizado software **`tiny-skia`** (sin requisito de GPU dedicada).
 
-### Características principales (v0.1.0)
+### Características principales (`v0.4.0`)
 
-- **Taxonomía completa de Oficina y Bibliotecas Matemáticas:**
-  - *Básicos:* PDF (`.pdf`, `.xps`), Texto (`.docx`, `.doc`, `.odt`, `.rtf`, `.txt`, `.md`), Hojas de cálculo (`.xlsx`, `.xls`, `.ods`, `.csv`, `.tsv`), Presentaciones (`.pptx`, `.ppt`, `.odp`), Correo/Contactos (`.msg`, `.eml`, `.ics`, `.vcf`), Comprimidos (`.zip`, `.rar`, `.7z`, `.tar`, `.gz`).
-  - *Avanzados:* Publicación/Matemáticas (`.typ`, `.tex`, `.bib`, `.epub`, `.djvu`), Datos y BI (`.sqlite`, `.db`, `.parquet`, `.pbix`, `.twbx`), Diagramas/CAD (`.vsdx`, `.drawio`, `.dwg`, `.svg`), Datos estructurados (`.xml`, `.json`, `.yaml`, `.toml`).
-- **Extractores nativos de metadatos:**
-  - **PDF (`lopdf`):** lee `Title`, `Author`, `Subject`, `Keywords`, `Creator`, `Producer`, `CreationDate` (con decodificación UTF-16BE BOM `0xFE 0xFF` y UTF-8), número de páginas y orientación (`MediaBox`) para clasificar automáticamente entre *Libros/Manuales*, *Artículos/Notas*, *Presentaciones*, *Facturas/Recibos* y *Escaneados*.
+- **Diseño en 2 Capas (Simple + Studio) y Temas Claro / Oscuro:**
+  - **Capa Simple (Día 1):** elige carpeta, selecciona perfil, previsualiza el árbol de carpetas y organiza en un clic.
+  - **Capa Studio:** personaliza carpetas, profundidad, iconos nativos, reglas y perfiles propios, con soporte para pantallas compactas (`720p`) y temas **Claro / Oscuro**.
+- **Perfiles especializados por disciplina:**
+  - **Universal** (`+100` extensiones en carpetas numeradas `01_Documentos`..`10_Comprimidos`), **Oficina**, **Biblioteca Matemática**, **Física y Ciencias**, **Creativos / Multimedia** y **Proyectos**.
+- **Extractores nativos + Caché SQLite:**
+  - **PDF (`lopdf`):** lee `Title`, `Author`, `Subject`, `Keywords`, `Creator`, `Producer`, `CreationDate` (UTF-16BE BOM y UTF-8), páginas y orientación (`MediaBox`).
   - **Office XML (`.docx`, `.xlsx`, `.pptx`):** extrae `docProps/core.xml` directamente del contenedor ZIP.
-  - **Fallback Regex:** patrones configurables sobre el nombre de archivo.
-- **Sistema 100% declarativo (`reglas.toml`):** ninguna extensión está hardcodeada en el motor. Puedes añadir extensiones personalizadas o inventadas (`.mnota`, `.crap`, `.apunte`) con plantillas dinámicas como `{categoria}/{autor}/{anio} - {titulo}.{ext}` directamente desde el Modo Avanzado.
-- **Protección atómica de proyectos:** si una carpeta contiene `.git`, `Cargo.toml`, `pyproject.toml`, `package.json`, `main.typ` o `main.tex`, se protege como una unidad atómica y jamás se desarman sus archivos internos.
-- **Seguridad total (Dry-Run + Rollback SQLite):** toda operación genera primero un *Diff* en vivo con detección de colisiones y un **Inspector de Metadatos** editable antes de tocar el disco. Cada lote aplicado se guarda en **SQLite** para permitir **Deshacer lote (Rollback)** exacto en un clic.
-- **Auto-Updater silencioso:** consulta GitHub Releases API al iniciar usando `semver` y avisa discretamente en la barra superior cuando existe una nueva versión.
+  - **Caché persistente SQLite (`path + size + mtime`):** re-escaneos casi instantáneos en bibliotecas grandes.
+- **Motor paralelo y rápido (`rayon` + Win32):**
+  - Planificación paralela con `rayon`, caché de directorios creados y llamada directa Win32 `SetFileAttributesW` en Windows (sin subprocesos).
+- **Sistema 100% declarativo (`reglas.toml`) y protección de proyectos:**
+  - Ninguna extensión está hardcodeada; puedes definir extensiones y plantillas como `{categoria}/{autor}/{anio} - {titulo}.{ext}`.
+  - Si una carpeta contiene `.git`, `Cargo.toml`, `pyproject.toml`, `package.json`, `main.typ` o `main.tex`, se protege como unidad atómica.
+- **Seguridad total (Dry-Run + Rollback SQLite + Auto-Updater):**
+  - Toda operación genera primero un *Diff* en vivo con detección de colisiones e **Inspector de Metadatos** editable antes de tocar el disco.
+  - Cada lote aplicado se registra en **SQLite** para permitir **Deshacer lote (Rollback)** exacto en un clic.
+  - Consulta silenciosa a GitHub Releases API con `semver` para avisar cuando hay una nueva versión.
+
+---
+
+## Descarga rápida
+
+Descarga los binarios compilados para **Windows** y **Linux** (con verificación `SHA256SUMS.txt`) desde:
+
+- [**GitHub Releases (última versión)**](https://github.com/MHAlberto/crabsort/releases/latest)
+- [**Portal Web de Descargas**](https://mhalberto.github.io/crabsort/descargas/)
 
 ---
 
@@ -43,7 +62,11 @@
 ```text
 crabsort/
 ├── Cargo.toml                    # Workspace raíz (edition = "2024", resolver = "2")
-├── assets/                       # Mascota oficial de CrapSort
+├── LICENSE                       # Licencia MIT
+├── CONTRIBUTING.md               # Guía de contribución
+├── CODE_OF_CONDUCT.md            # Código de conducta
+├── .gitattributes                # Configuración de Linguist (100% Rust) y finales de línea
+├── assets/                       # Mascota e iconos oficiales de CrapSort
 ├── .github/workflows/
 │   ├── ci.yml                    # cargo fmt, clippy y test en Windows + Linux
 │   ├── release.yml               # Compilación release Windows (.exe) + Linux + SHA-256
@@ -52,8 +75,8 @@ crabsort/
 │   ├── domain/                   # Entidades puras, reglas TOML/JSON, plantillas, puertos
 │   ├── application/              # Casos de uso: Planificación Dry-Run, Ejecución, Rollback
 │   ├── infrastructure/           # Adaptadores: lopdf, Office XML, FS, SQLite, Auto-Updater
-│   └── gui/                      # App nativa en Iced (estética Precision HUD)
-└── web/                          # Portal web con descargas, historial y roadmap v0.1 → v1.0
+│   └── gui/                      # App nativa en Iced (Capa Simple + Studio, tiny-skia)
+└── web/                          # Portal web con descargas, simulador, historial y roadmap
 ```
 
 ---
@@ -68,12 +91,14 @@ cargo test --workspace
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 
-# Lanzar la interfaz nativa Precision HUD
+# Lanzar la interfaz nativa
 cargo run --bin crapsort
 ```
 
-> En Linux (Ubuntu/Debian) instala las dependencias gráficas de Iced/rfd:
-> `sudo apt-get install pkg-config libgtk-3-dev libxkbcommon-dev libwayland-dev libfontconfig1-dev libasound2-dev`
+> **En Linux (Ubuntu/Debian)** instala las dependencias gráficas de `iced` y `rfd`:
+> ```bash
+> sudo apt-get install pkg-config libgtk-3-dev libxkbcommon-dev libwayland-dev libfontconfig1-dev libasound2-dev
+> ```
 
 ---
 
@@ -82,14 +107,28 @@ cargo run --bin crapsort
 | Versión | Estado | Hitos principales |
 | --- | --- | --- |
 | **v0.1.0** | Completada | Motor hexagonal 100% Rust, `lopdf` + Office XML + Regex, `reglas.toml`, protección de proyectos, Dry-Run + SQLite Rollback, GUI Precision HUD en Iced, CI/CD + GitHub Pages. |
-| **v0.2.0** | Completada | Perfil Universal (+100 extensiones en carpetas numeradas `01_Documentos`..`10_Comprimidos`), iconos nativos de carpeta Windows/Linux, planificación paralela `rayon` con telemetría en vivo, benchmark de 1,000 archivos y filtros/búsqueda en el Diff. |
-| **v0.4.0** | Siguiente | Enriquecimiento opcional de papers (arXiv/DOI), sincronización de `.bib` y detección de duplicados por hash BLAKE3. |
-| **v0.6.0** | Planeada | Modo Watcher en segundo plano para `~/Downloads` y binario CLI headless para automatización. |
-| **v0.8.0** | Planeada | Instaladores firmados (MSI, `.deb`, `AppImage`) y soporte nativo para macOS Apple Silicon (`.dmg`). |
-| **v1.0.0** | Meta final | Esquema congelado de `reglas.toml`, rendimiento validado en +50,000 archivos y soporte multilingüe. |
+| **v0.2.0** | Completada | Perfil Universal (`+100` extensiones en carpetas `01_Documentos`..`10_Comprimidos`), iconos nativos Windows/Linux, planificación paralela `rayon`, benchmark de 1,000 archivos y filtros en el Diff. |
+| **v0.3.0** | Completada | Renderizador software `tiny-skia` (sin GPU), Win32 `SetFileAttributesW` directo, caché de directorios, caché SQLite de metadatos y layout responsive `720p`. |
+| **v0.4.0** | Completada | Icono de cangrejo embebido, **Diseño en 2 Capas (Simple + Studio)**, temas **Claro / Oscuro** y perfiles **Ciencia** y **Creativos**. |
+| **v0.5.0** | Siguiente | Deduplicación ultrarrápida por hash **BLAKE3**, enriquecimiento opcional de papers (arXiv / DOI / CrossRef) y sincronización `.bib`. |
+| **v0.6.0** | Planeada | Modo Watcher en segundo plano para `~/Downloads` y binario CLI headless (`crapsort-cli`). |
+| **v0.8.0** | Planeada | Instaladores nativos (MSI / InnoSetup, `.deb`, `AppImage`, macOS `.dmg`) y Auto-Updater con verificación SHA-256 automática. |
+| **v1.0.0** | Meta final | Esquema congelado de `reglas.toml`, rendimiento validado en `+50,000` archivos y soporte multilingüe (ES/EN). |
+
+---
+
+## Contribuidores
+
+¡Gracias a todas las personas que ayudan a hacer crecer **CrapSort**!
+
+<a href="https://github.com/MHAlberto/crabsort/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=MHAlberto/crabsort" alt="Contribuidores de CrapSort" />
+</a>
+
+¿Quieres contribuir? Lee la [Guía de Contribución](CONTRIBUTING.md) y nuestro [Código de Conducta](CODE_OF_CONDUCT.md), o abre un [Issue](https://github.com/MHAlberto/crabsort/issues) / [Pull Request](https://github.com/MHAlberto/crabsort/pulls).
 
 ---
 
 ## Licencia
 
-Distribuido bajo licencia **MIT**.
+Distribuido bajo licencia **MIT**. Consulta el archivo [LICENSE](LICENSE) para más detalles.

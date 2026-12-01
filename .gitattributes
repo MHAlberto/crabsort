@@ -1,0 +1,13 @@
+# GitHub Linguist: reportar el repositorio como 100% Rust
+# Excluye el portal web estático, instaladores, assets y flujos de CI del cálculo de lenguajes.
+web/** linguist-detectable=false
+installer/** linguist-detectable=false
+assets/** linguist-detectable=false
+.github/** linguist-detectable=false
+
+# Normalización de saltos de línea
+* text=auto
+*.rs text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
