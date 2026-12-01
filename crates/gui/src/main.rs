@@ -12,6 +12,6 @@ pub fn main() -> iced::Result {
         CrapSortApp::view,
     )
     .theme(CrapSortApp::theme)
-    .window_size((1380.0, 840.0))
+    .window_size((1160.0, 700.0))
     .run_with(CrapSortApp::new)
 }

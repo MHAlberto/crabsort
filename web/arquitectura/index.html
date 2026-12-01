@@ -102,15 +102,15 @@
 
     <section class="shell section">
       <div class="section-head">
-        <span class="kicker">TELEMETRÍA REAL</span>
+        <span class="kicker">TELEMETRÍA REAL (v0.3.0)</span>
         <h2>Benchmark automatizado (1,000 archivos mixtos)</h2>
-        <p>Medido en <code>crates/application/tests/perf_tests.rs</code> (perfil <code>debug</code> en Windows x64).</p>
+        <p>Medido en <code>crates/application/tests/perf_tests.rs</code> (perfil <code>debug</code> en Windows x64, <code>tiny-skia</code> sin GPU).</p>
       </div>
       <div class="grid-4">
-        <article class="card"><span class="pill cyan">ESCANEO</span><h3>3 ms</h3><p>Descubrimiento recursivo con detección de marcadores de proyecto.</p></article>
-        <article class="card"><span class="pill emerald">PLAN PARALELO</span><h3>193 ms</h3><p><strong>5,082 archivos/s</strong> con <code>rayon</code> y detección de colisiones.</p></article>
-        <article class="card"><span class="pill amber">EJECUCIÓN + ICONOS</span><h3>1,284 ms</h3><p>1,000 movimientos atómicos + iconos nativos + transacción SQLite.</p></article>
-        <article class="card"><span class="pill cyan">ROLLBACK SQLITE</span><h3>1,258 ms</h3><p>Restauración exacta en orden inverso y limpieza de carpetas vacías.</p></article>
+        <article class="card"><span class="pill cyan">ESCANEO</span><h3>3 ms</h3><p>Descubrimiento recursivo con detección atómica de proyectos.</p></article>
+        <article class="card"><span class="pill emerald">PLAN PARALELO</span><h3>182 ms</h3><p><strong>5,399 archivos/s</strong> con <code>rayon</code> y caché SQLite de metadatos.</p></article>
+        <article class="card"><span class="pill amber">EJECUCIÓN + ICONOS</span><h3>756 ms</h3><p><strong>-41% vs v0.2</strong> gracias a caché de carpetas y Win32 <code>SetFileAttributesW</code> directo.</p></article>
+        <article class="card"><span class="pill cyan">ROLLBACK SQLITE</span><h3>623 ms</h3><p><strong>2× más rápido vs v0.2</strong> con restauración en orden inverso y limpieza por lote.</p></article>
       </div>
     </section>
   </main>

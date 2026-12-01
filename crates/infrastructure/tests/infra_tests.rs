@@ -202,3 +202,48 @@ fn semver_updater_compares_versions_correctly() {
     assert!(!GitHubUpdateChecker::is_newer_version("0.1.0", "v0.1.0"));
     assert!(!GitHubUpdateChecker::is_newer_version("0.2.0", "v0.1.9"));
 }
+
+#[test]
+fn sqlite_metadata_cache_avoids_reextracting_unchanged_files() {
+    use crapsort_domain::{ExtractorKind, FileEntry, FileMetadata, MetadataExtractor};
+    use crapsort_infrastructure::CachedMetadataExtractor;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct CountingExtractor(Arc<AtomicUsize>);
+    impl MetadataExtractor for CountingExtractor {
+        fn extract(
+            &self,
+            _entry: &FileEntry,
+            _kind: ExtractorKind,
+            _regex: Option<&str>,
+        ) -> crapsort_domain::DomainResult<FileMetadata> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok(FileMetadata {
+                title: Some("Cached Paper".into()),
+                author: Some("Gauss".into()),
+                year: Some(1801),
+                ..Default::default()
+            })
+        }
+    }
+
+    let counter = Arc::new(AtomicUsize::new(0));
+    let cached = CachedMetadataExtractor::open_in_memory(CountingExtractor(counter.clone()))
+        .expect("cache en memoria");
+    let entry = FileEntry::from_path(PathBuf::from("disquisitiones.pdf"), 1024, None);
+
+    let first = cached
+        .extract(&entry, ExtractorKind::PdfMeta, None)
+        .unwrap();
+    let second = cached
+        .extract(&entry, ExtractorKind::PdfMeta, None)
+        .unwrap();
+
+    assert_eq!(first, second);
+    assert_eq!(
+        counter.load(Ordering::SeqCst),
+        1,
+        "El segundo escaneo debe leer de SQLite"
+    );
+}

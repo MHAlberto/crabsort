@@ -47,7 +47,24 @@
           <div class="timeline-dot done"></div>
           <div class="card">
             <div class="card-top">
-              <span class="pill emerald">ACTUAL · v0.2.0</span>
+              <span class="pill emerald">ACTUAL · v0.3.0</span>
+              <a href="https://github.com/MHAlberto/crabsort/releases/tag/v0.3.0" target="_blank" rel="noopener" class="mono">GitHub Release v0.3.0 ↗</a>
+            </div>
+            <h3>Velocidad Extrema y Soporte para PCs de Bajos Recursos</h3>
+            <ul class="check-list">
+              <li><strong>Renderizador CPU ligero <code>tiny-skia</code></strong> (sin <code>wgpu</code>/Vulkan/DX12) + <code>lto = "thin"</code> + <code>strip = true</code>: compatible con PCs viejas, laptops económicas y VMs sin GPU, con binario mucho más compacto.</li>
+              <li><strong>Win32 <code>SetFileAttributesW</code> directo</strong> (cero subprocesos <code>attrib.exe</code>) + caché de directorios en ejecución y rollback: <code>exec</code> baja de 1,284 ms a <strong>756 ms (-41%)</strong> y <code>rollback</code> de 1,258 ms a <strong>623 ms (2× más rápido)</strong> en 1,000 archivos.</li>
+              <li><strong>Caché SQLite de metadatos</strong> (<code>metadata_cache.sqlite</code>) indexada por ruta, tamaño y fecha para re-escaneos instantáneos de bibliotecas PDF/Office.</li>
+              <li><strong>Layout adaptado a 720p</strong> (<code>1160×700</code>) para pantallas pequeñas.</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="timeline-item">
+          <div class="timeline-dot done"></div>
+          <div class="card">
+            <div class="card-top">
+              <span class="pill cyan">PUBLICADA · v0.2.0</span>
               <a href="https://github.com/MHAlberto/crabsort/releases/tag/v0.2.0" target="_blank" rel="noopener" class="mono">GitHub Release v0.2.0 ↗</a>
             </div>
             <h3>Perfil Universal (+100 extensiones), Iconos de Carpeta y Motor Paralelo</h3>

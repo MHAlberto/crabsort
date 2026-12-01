@@ -8,8 +8,8 @@ use crapsort_domain::{
     default_config,
 };
 use crapsort_infrastructure::{
-    CompositeMetadataExtractor, GitHubUpdateChecker, LocalFileScanner, LocalFileSystem,
-    SqliteHistoryRepository, TomlConfigRepository,
+    CachedMetadataExtractor, CompositeMetadataExtractor, GitHubUpdateChecker, LocalFileScanner,
+    LocalFileSystem, SqliteHistoryRepository, TomlConfigRepository,
 };
 use iced::widget::{
     Column, Row, Space, button, column, container, horizontal_rule, pick_list, row, scrollable,
@@ -235,19 +235,35 @@ impl CrapSortApp {
             return Task::none();
         };
         let profile = self.active_profile();
+        let cache_path = TomlConfigRepository::default_metadata_cache_path();
         self.busy = true;
         self.status_message = format!("Escaneando '{}'...", folder.display());
 
         Task::perform(
             async move {
-                let planner = PlanUseCase::new(
-                    LocalFileScanner::new(),
-                    CompositeMetadataExtractor::new(),
-                    LocalFileSystem::new(),
-                );
-                planner
-                    .build_plan(&folder, &profile)
-                    .map_err(|e| e.to_string())
+                match CachedMetadataExtractor::open(CompositeMetadataExtractor::new(), &cache_path)
+                {
+                    Ok(cached) => {
+                        let planner = PlanUseCase::new(
+                            LocalFileScanner::new(),
+                            cached,
+                            LocalFileSystem::new(),
+                        );
+                        planner
+                            .build_plan(&folder, &profile)
+                            .map_err(|e| e.to_string())
+                    }
+                    Err(_) => {
+                        let planner = PlanUseCase::new(
+                            LocalFileScanner::new(),
+                            CompositeMetadataExtractor::new(),
+                            LocalFileSystem::new(),
+                        );
+                        planner
+                            .build_plan(&folder, &profile)
+                            .map_err(|e| e.to_string())
+                    }
+                }
             },
             Message::PlanComputed,
         )
@@ -772,8 +788,8 @@ impl CrapSortApp {
             ]
             .spacing(10),
         )
-        .padding(12)
-        .width(Length::Fixed(280.0))
+        .padding(10)
+        .width(Length::Fixed(245.0))
         .height(Length::Fill)
         .style(theme::panel_container)
         .into()
@@ -1114,8 +1130,8 @@ impl CrapSortApp {
             ]
             .spacing(8),
         )
-        .padding(12)
-        .width(Length::Fixed(310.0))
+        .padding(10)
+        .width(Length::Fixed(280.0))
         .height(Length::Fill)
         .style(theme::panel_container)
         .into()

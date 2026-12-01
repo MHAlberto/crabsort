@@ -104,9 +104,6 @@ impl FileSystemPort for LocalFileSystem {
 
         #[cfg(windows)]
         {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
             let ini_path = dir.join("desktop.ini");
             if !ini_path.exists() {
                 let idx = icon.windows_imageres_index();
@@ -114,16 +111,15 @@ impl FileSystemPort for LocalFileSystem {
                     "[.ShellClassInfo]\r\nIconResource=%SystemRoot%\\System32\\imageres.dll,{idx}\r\n"
                 );
                 if fs::write(&ini_path, content).is_ok() {
-                    let _ = std::process::Command::new("attrib")
-                        .args(["+h", "+s"])
-                        .arg(&ini_path)
-                        .creation_flags(CREATE_NO_WINDOW)
-                        .output();
-                    let _ = std::process::Command::new("attrib")
-                        .arg("+r")
-                        .arg(dir)
-                        .creation_flags(CREATE_NO_WINDOW)
-                        .output();
+                    // Llamada directa Win32 SetFileAttributesW: cero subprocesos attrib.exe
+                    const FILE_ATTRIBUTE_READONLY: u32 = 0x0000_0001;
+                    const FILE_ATTRIBUTE_HIDDEN: u32 = 0x0000_0002;
+                    const FILE_ATTRIBUTE_SYSTEM: u32 = 0x0000_0004;
+                    set_windows_attributes(
+                        &ini_path,
+                        FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM,
+                    );
+                    set_windows_attributes(dir, FILE_ATTRIBUTE_READONLY);
                 }
             }
         }
@@ -138,5 +134,25 @@ impl FileSystemPort for LocalFileSystem {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(windows)]
+fn set_windows_attributes(path: &Path, attrs: u32) {
+    use std::os::windows::ffi::OsStrExt;
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetFileAttributesW(lp_file_name: *const u16, dw_file_attributes: u32) -> i32;
+    }
+
+    let wide: Vec<u16> = path
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    // SAFETY: `wide` es una cadena UTF-16 terminada en nulo válida durante toda la llamada FFI.
+    unsafe {
+        let _ = SetFileAttributesW(wide.as_ptr(), attrs);
     }
 }

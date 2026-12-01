@@ -29,6 +29,10 @@ impl TomlConfigRepository {
         Self::default_app_dir().join("history.sqlite")
     }
 
+    pub fn default_metadata_cache_path() -> PathBuf {
+        Self::default_app_dir().join("metadata_cache.sqlite")
+    }
+
     pub fn path(&self) -> &Path {
         &self.path
     }

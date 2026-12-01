@@ -12,6 +12,7 @@
 pub mod config_store;
 pub mod extractor;
 pub mod fs;
+pub mod metadata_cache;
 pub mod office;
 pub mod pdf;
 pub mod scanner;
@@ -21,6 +22,7 @@ pub mod updater;
 pub use config_store::TomlConfigRepository;
 pub use extractor::CompositeMetadataExtractor;
 pub use fs::LocalFileSystem;
+pub use metadata_cache::CachedMetadataExtractor;
 pub use office::{extract_office_metadata, parse_core_xml};
 pub use pdf::{decode_pdf_string, extract_pdf_metadata, parse_pdf_date};
 pub use scanner::LocalFileScanner;

@@ -35,6 +35,7 @@ where
         }
 
         let mut completed_moves = Vec::with_capacity(movable.len());
+        let mut created_dirs: HashSet<PathBuf> = HashSet::new();
         let mut iconized_dirs: HashSet<PathBuf> = HashSet::new();
 
         for op in movable {
@@ -43,7 +44,9 @@ where
                 continue;
             }
             if let Some(parent) = op.destination.parent() {
-                self.fs.create_dir_all(parent)?;
+                if created_dirs.insert(parent.to_path_buf()) {
+                    self.fs.create_dir_all(parent)?;
+                }
                 // Aplicar icono nativo a la carpeta raíz de categoría recién creada
                 if let Ok(rel) = op.destination.strip_prefix(&plan.root_dir)
                     && let Some(first_comp) = rel.components().next()
@@ -107,6 +110,9 @@ where
             return Err(DomainError::BatchAlreadyRolledBack(batch_id));
         }
 
+        let mut restored_parents: HashSet<PathBuf> = HashSet::new();
+        let mut dirty_dest_dirs: HashSet<PathBuf> = HashSet::new();
+
         for mv in batch.moves.iter().rev() {
             if !self.fs.exists(&mv.destination) {
                 return Err(DomainError::RollbackFailed {
@@ -118,11 +124,19 @@ where
                     ),
                 });
             }
-            if let Some(parent) = mv.source.parent() {
+            if let Some(parent) = mv.source.parent()
+                && restored_parents.insert(parent.to_path_buf())
+            {
                 self.fs.create_dir_all(parent)?;
             }
             self.fs.move_entry(&mv.destination, &mv.source)?;
-            cleanup_empty_parents(&self.fs, mv.destination.parent(), &batch.root_dir);
+            if let Some(dest_parent) = mv.destination.parent() {
+                dirty_dest_dirs.insert(dest_parent.to_path_buf());
+            }
+        }
+
+        for dir in dirty_dest_dirs {
+            cleanup_empty_parents(&self.fs, Some(&dir), &batch.root_dir);
         }
 
         self.history.mark_rolled_back(batch_id)?;
