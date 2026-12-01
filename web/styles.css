@@ -703,3 +703,19 @@ code {
     grid-template-columns: 1fr;
   }
 }
+
+/* Baseline UI typography & craft polish */
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p, li {
+  text-wrap: pretty;
+}
+
+.mono,
+.download-table td,
+.hud-bar,
+.progress-wrap {
+  font-variant-numeric: tabular-nums;
+}

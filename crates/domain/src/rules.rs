@@ -25,6 +25,31 @@ pub enum ExtractorKind {
     None,
 }
 
+/// Nivel de profundidad/diseño de carpetas que el usuario puede aplicar en 1 clic desde Studio.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FolderDepthPreset {
+    /// 1 nivel: `{categoria}/{nombre_original}.{ext}`
+    Flat,
+    /// 2 niveles: `{categoria}/{anio}/{nombre_original}.{ext}`
+    ByYear,
+    /// 3 niveles: `{categoria}/{anio}/{mes}/{nombre_original}.{ext}`
+    ByYearMonth,
+    /// Académico: `{categoria}/{autor}/{anio} - {titulo}.{ext}`
+    ByAuthorYear,
+}
+
+impl FolderDepthPreset {
+    pub const fn template(self) -> &'static str {
+        match self {
+            Self::Flat => "{categoria}/{nombre_original}.{ext}",
+            Self::ByYear => "{categoria}/{anio}/{nombre_original}.{ext}",
+            Self::ByYearMonth => "{categoria}/{anio}/{mes}/{nombre_original}.{ext}",
+            Self::ByAuthorYear => "{categoria}/{autor}/{anio} - {titulo}.{ext}",
+        }
+    }
+}
+
 /// Modo de perfil mostrado en la columna izquierda de la interfaz.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -170,6 +195,24 @@ impl Profile {
         let len_before = self.rules.len();
         self.rules.retain(|r| r.id != rule_id);
         self.rules.len() < len_before
+    }
+
+    /// Cambia el diseño/profundidad de carpetas de todas las reglas del perfil en 1 clic.
+    pub fn apply_depth_preset(&mut self, preset: FolderDepthPreset) {
+        let tpl = preset.template().to_string();
+        self.default_template = tpl.clone();
+        for rule in &mut self.rules {
+            rule.destination_template = tpl.clone();
+        }
+    }
+
+    /// Clona este perfil con un nuevo ID y nombre para personalización libre.
+    pub fn clone_as(&self, new_id: impl Into<String>, new_name: impl Into<String>) -> Self {
+        let mut cloned = self.clone();
+        cloned.id = new_id.into();
+        cloned.name = new_name.into();
+        cloned.mode = ProfileMode::Advanced;
+        cloned
     }
 }
 

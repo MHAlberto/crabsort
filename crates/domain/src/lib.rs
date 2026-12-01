@@ -24,6 +24,7 @@ pub use ports::{
 };
 pub use presets::default_config;
 pub use rules::{
-    DEFAULT_PROJECT_MARKERS, ExtensionRule, ExtractorKind, Profile, ProfileMode, RulesConfig,
+    DEFAULT_PROJECT_MARKERS, ExtensionRule, ExtractorKind, FolderDepthPreset, Profile, ProfileMode,
+    RulesConfig,
 };
 pub use template::{extract_from_filename_regex, render_destination_path, sanitize_segment};

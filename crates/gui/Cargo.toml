@@ -17,5 +17,6 @@ crapsort-application.workspace = true
 crapsort-infrastructure.workspace = true
 iced.workspace = true
 rfd.workspace = true
+png.workspace = true
 uuid.workspace = true
 chrono.workspace = true

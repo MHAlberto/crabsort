@@ -309,3 +309,34 @@ fn universal_profile_covers_all_file_categories_and_folder_icons() {
         FolderIconKind::Archives
     );
 }
+
+#[test]
+fn physics_science_and_creative_profiles_and_depth_cloning_work() {
+    use crapsort_domain::FolderDepthPreset;
+
+    let config = default_config();
+    let physics = config
+        .profile("fisica_ciencias")
+        .expect("perfil fisica_ciencias");
+    assert!(physics.find_rule_for_extension("fits").is_some());
+    assert!(physics.find_rule_for_extension("h5").is_some());
+    assert!(physics.find_rule_for_extension("ipynb").is_some());
+    assert!(physics.find_rule_for_extension("jl").is_some());
+
+    let creative = config
+        .profile("creativos_multimedia")
+        .expect("perfil creativos_multimedia");
+    assert!(creative.find_rule_for_extension("dng").is_some());
+    assert!(creative.find_rule_for_extension("blend").is_some());
+    assert!(creative.find_rule_for_extension("woff2").is_some());
+
+    let mut cloned = physics.clone_as("mi_lab", "Mi Laboratorio");
+    cloned.apply_depth_preset(FolderDepthPreset::Flat);
+    assert_eq!(cloned.id, "mi_lab");
+    assert!(
+        cloned
+            .rules
+            .iter()
+            .all(|r| r.destination_template == "{categoria}/{nombre_original}.{ext}")
+    );
+}

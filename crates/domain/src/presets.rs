@@ -43,12 +43,14 @@ fn rule(spec: RuleSpec<'_>) -> ExtensionRule {
 /// un `RulesConfig` editable y persistible por el usuario.
 pub fn default_config() -> RulesConfig {
     RulesConfig {
-        schema_version: 2,
+        schema_version: 3,
         active_profile_id: "universal".to_string(),
         profiles: vec![
             universal_profile(),
-            biblioteca_matematica_profile(),
             oficina_profile(),
+            biblioteca_matematica_profile(),
+            fisica_ciencias_profile(),
+            creativos_multimedia_profile(),
             descargas_profile(),
             proyectos_profile(),
         ],
@@ -532,6 +534,158 @@ pub fn proyectos_profile() -> Profile {
                 template: "Sueltos/{categoria}/{nombre_original}.{ext}",
                 regex: None,
                 priority: 10,
+            }),
+        ],
+    }
+}
+
+/// Perfil v0.4: Física y Ciencias (papers arXiv, datasets científicos, simulaciones, notebooks y reportes de laboratorio).
+pub fn fisica_ciencias_profile() -> Profile {
+    let sci_regex = Some(r"^(?P<autor>[^-_]+?)\s*[-_]\s*(?P<anio>\d{4})\s*[-_]\s*(?P<titulo>.+)$");
+
+    Profile {
+        id: "fisica_ciencias".to_string(),
+        name: "Física y Ciencias".to_string(),
+        description: "Papers científicos, datasets (.fits, .h5, .nc, .mat, .csv), notebooks Jupyter, simulaciones, gráficas y reportes LaTeX/Typst.".to_string(),
+        mode: ProfileMode::Basic,
+        default_template: "{categoria}/{anio}/{nombre_original}.{ext}".to_string(),
+        project_markers: default_markers(),
+        protect_projects: true,
+        apply_folder_icons: true,
+        project_template: "00_Proyectos_Investigacion/{nombre_original}".to_string(),
+        rules: vec![
+            rule(RuleSpec {
+                id: "sci_papers",
+                name: "Papers y Bibliografía PDF",
+                extensions: &["pdf", "djvu", "epub"],
+                category: "01_Papers_y_Libros",
+                extractor: ExtractorKind::PdfMeta,
+                template: "{categoria}/{tipo_pdf}/{autor}/{anio} - {titulo}.{ext}",
+                regex: sci_regex,
+                priority: 25,
+            }),
+            rule(RuleSpec {
+                id: "sci_datasets",
+                name: "Datasets Científicos y Simulaciones",
+                extensions: &[
+                    "fits", "fit", "h5", "hdf5", "nc", "cdf", "mat", "dat", "csv", "tsv",
+                    "parquet", "feather", "arrow", "root", "vtk", "vtu", "sav", "dta", "geojson",
+                ],
+                category: "02_Datasets_y_Simulaciones",
+                extractor: ExtractorKind::None,
+                template: "{categoria}/{ext}/{anio}/{nombre_original}.{ext}",
+                regex: None,
+                priority: 20,
+            }),
+            rule(RuleSpec {
+                id: "sci_notebooks",
+                name: "Notebooks y Scripts Científicos",
+                extensions: &["ipynb", "py", "jl", "r", "m", "f90", "f95", "c", "cpp", "rs"],
+                category: "03_Notebooks_y_Codigo",
+                extractor: ExtractorKind::None,
+                template: "{categoria}/{ext}/{nombre_original}.{ext}",
+                regex: None,
+                priority: 18,
+            }),
+            rule(RuleSpec {
+                id: "sci_manuscripts",
+                name: "Manuscritos y Reportes de Laboratorio",
+                extensions: &["tex", "typ", "bib", "cls", "sty", "docx", "md", "org"],
+                category: "04_Manuscritos_y_Lab",
+                extractor: ExtractorKind::OfficeXml,
+                template: "{categoria}/{anio}/{nombre_original}.{ext}",
+                regex: sci_regex,
+                priority: 15,
+            }),
+            rule(RuleSpec {
+                id: "sci_figures",
+                name: "Gráficas y Figuras Vectoriales",
+                extensions: &["svg", "eps", "ps", "png", "tiff", "tif", "jpg", "webp"],
+                category: "05_Graficas_y_Figuras",
+                extractor: ExtractorKind::None,
+                template: "{categoria}/{anio}/{nombre_original}.{ext}",
+                regex: None,
+                priority: 12,
+            }),
+        ],
+    }
+}
+
+/// Perfil v0.4: Creativos y Multimedia (RAW, diseño gráfico, audio, video, 3D/CAD y fuentes).
+pub fn creativos_multimedia_profile() -> Profile {
+    let media_tpl = "{categoria}/{anio}/{mes}/{nombre_original}.{ext}";
+    let date_regex = Some(r"(?P<anio>(?:19|20)\d{2})[-_]?(?P<mes>0[1-9]|1[0-2])");
+
+    Profile {
+        id: "creativos_multimedia".to_string(),
+        name: "Creativos y Multimedia".to_string(),
+        description: "Fotografía RAW, diseño (PSD/Figma/AI), video/edición, audio, modelado 3D y tipografías.".to_string(),
+        mode: ProfileMode::Basic,
+        default_template: media_tpl.to_string(),
+        project_markers: default_markers(),
+        protect_projects: true,
+        apply_folder_icons: true,
+        project_template: "00_Proyectos_Creativos/{nombre_original}".to_string(),
+        rules: vec![
+            rule(RuleSpec {
+                id: "crea_raw",
+                name: "Fotografía y RAW",
+                extensions: &["raw", "cr2", "nef", "arw", "dng", "png", "jpg", "jpeg", "webp", "heic", "avif", "tiff"],
+                category: "01_Fotografia",
+                extractor: ExtractorKind::FilenameRegex,
+                template: media_tpl,
+                regex: date_regex,
+                priority: 20,
+            }),
+            rule(RuleSpec {
+                id: "crea_design",
+                name: "Diseño Gráfico y Vectores",
+                extensions: &["psd", "ai", "xcf", "fig", "svg", "eps", "indd", "afdesign", "afphoto"],
+                category: "02_Diseno_Grafico",
+                extractor: ExtractorKind::None,
+                template: "{categoria}/{anio}/{nombre_original}.{ext}",
+                regex: None,
+                priority: 18,
+            }),
+            rule(RuleSpec {
+                id: "crea_video",
+                name: "Video y Edición",
+                extensions: &["mp4", "mov", "mkv", "webm", "avi", "prores", "srt", "vtt", "ass"],
+                category: "03_Video",
+                extractor: ExtractorKind::None,
+                template: media_tpl,
+                regex: None,
+                priority: 16,
+            }),
+            rule(RuleSpec {
+                id: "crea_audio",
+                name: "Audio y Sonido",
+                extensions: &["wav", "flac", "mp3", "m4a", "ogg", "aac", "opus", "mid", "midi"],
+                category: "04_Audio",
+                extractor: ExtractorKind::None,
+                template: "{categoria}/{anio}/{nombre_original}.{ext}",
+                regex: None,
+                priority: 15,
+            }),
+            rule(RuleSpec {
+                id: "crea_3d",
+                name: "Modelado 3D y CAD",
+                extensions: &["blend", "fbx", "glb", "gltf", "obj", "stl", "step", "stp", "dwg", "dxf"],
+                category: "05_3D_y_CAD",
+                extractor: ExtractorKind::None,
+                template: "{categoria}/{anio}/{nombre_original}.{ext}",
+                regex: None,
+                priority: 14,
+            }),
+            rule(RuleSpec {
+                id: "crea_fonts",
+                name: "Fuentes Tipográficas",
+                extensions: &["ttf", "otf", "woff", "woff2"],
+                category: "06_Fuentes",
+                extractor: ExtractorKind::None,
+                template: "{categoria}/{nombre_original}.{ext}",
+                regex: None,
+                priority: 12,
             }),
         ],
     }

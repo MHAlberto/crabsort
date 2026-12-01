@@ -8,7 +8,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 license = "MIT"
 authors = ["MHAlberto"]
@@ -35,9 +35,10 @@ directories = "5.0"
 semver = "1.0"
 ureq = { version = "2.10", default-features = false, features = ["json", "tls"] }
 
-# GUI (tiny-skia CPU renderer: compatible con PCs de bajos recursos y sin requisito de GPU)
-iced = { version = "0.13", default-features = false, features = ["tiny-skia", "tokio", "advanced"] }
+# GUI (tiny-skia CPU renderer + image: compatible con PCs de bajos recursos y sin requisito de GPU)
+iced = { version = "0.13", default-features = false, features = ["tiny-skia", "tokio", "advanced", "image"] }
 rfd = "0.15"
+png = "0.17"
 
 # Testing
 tempfile = "3.14"
