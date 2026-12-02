@@ -22,9 +22,11 @@ pub use ports::{
     ConfigRepository, FileScanner, FileSystemPort, HistoryRepository, MetadataExtractor,
     UpdateChecker,
 };
-pub use presets::default_config;
+pub use presets::{CURRENT_SCHEMA_VERSION, default_config};
 pub use rules::{
     DEFAULT_PROJECT_MARKERS, ExtensionRule, ExtractorKind, FolderDepthPreset, Profile, ProfileMode,
     RulesConfig,
 };
-pub use template::{extract_from_filename_regex, render_destination_path, sanitize_segment};
+pub use template::{
+    clean_download_stem, extract_from_filename_regex, render_destination_path, sanitize_segment,
+};

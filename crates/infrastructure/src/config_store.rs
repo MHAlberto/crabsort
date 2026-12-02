@@ -1,4 +1,7 @@
-use crapsort_domain::{ConfigRepository, DomainError, DomainResult, RulesConfig, default_config};
+use crapsort_domain::{
+    CURRENT_SCHEMA_VERSION, ConfigRepository, DomainError, DomainResult, RulesConfig,
+    default_config,
+};
 use directories::ProjectDirs;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -51,16 +54,26 @@ impl ConfigRepository for TomlConfigRepository {
             message: format!("No se pudo leer reglas.toml: {err}"),
         })?;
 
-        if self
+        let parsed = if self
             .path
             .extension()
             .and_then(|e| e.to_str())
             .is_some_and(|e| e.eq_ignore_ascii_case("json"))
         {
-            RulesConfig::from_json(&content)
+            RulesConfig::from_json(&content)?
         } else {
-            RulesConfig::from_toml(&content)
+            RulesConfig::from_toml(&content)?
+        };
+
+        // Auto-migración: si reglas.toml viene de una versión anterior (con fechas/años),
+        // actualizamos los perfiles base preservando cualquier perfil clonado o regla custom_* del usuario.
+        if parsed.schema_version < CURRENT_SCHEMA_VERSION {
+            let migrated = migrate_config(parsed);
+            let _ = self.save_config(&migrated);
+            return Ok(migrated);
         }
+
+        Ok(parsed)
     }
 
     fn save_config(&self, config: &RulesConfig) -> DomainResult<()> {
@@ -90,4 +103,28 @@ impl ConfigRepository for TomlConfigRepository {
             message: format!("No se pudo guardar reglas.toml: {err}"),
         })
     }
+}
+
+fn migrate_config(old: RulesConfig) -> RulesConfig {
+    let mut fresh = default_config();
+
+    for old_profile in old.profiles {
+        if let Some(target) = fresh.profiles.iter_mut().find(|p| p.id == old_profile.id) {
+            // Preservar únicamente reglas personalizadas añadidas por el usuario
+            for rule in old_profile.rules {
+                if rule.id.starts_with("custom_") {
+                    let _ = target.upsert_rule(rule);
+                }
+            }
+        } else {
+            // Preservar perfiles clonados o creados por el usuario
+            fresh.profiles.push(old_profile);
+        }
+    }
+
+    if fresh.profiles.iter().any(|p| p.id == old.active_profile_id) {
+        fresh.active_profile_id = old.active_profile_id;
+    }
+
+    fresh
 }

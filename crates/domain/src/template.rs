@@ -13,6 +13,28 @@ const WINDOWS_RESERVED_NAMES: &[&str] = &[
     "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
 ];
 
+/// Limpia basura típica de descargas en el nombre de archivo (ej. `(z-library.sk, 1lib.sk, z-lib.sk)`,
+/// `(Z-Library)`, `(libgen.li)`, `(anna's archive)`), conservando el nombre legible.
+pub fn clean_download_stem(stem: &str) -> String {
+    let mut cleaned = stem.to_string();
+    let junk_patterns = [
+        r"(?i)\s*\([^)]*(?:z-lib|z-library|1lib|libgen|anna'?s\s*archive|pdfdrive|oceanofpdf)[^)]*\)",
+        r"(?i)\s*\[[^\]]*(?:z-lib|z-library|1lib|libgen|anna'?s\s*archive)[^\]]*\]",
+    ];
+    for pat in junk_patterns {
+        if let Ok(re) = Regex::new(pat) {
+            cleaned = re.replace_all(&cleaned, "").into_owned();
+        }
+    }
+    let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    let trimmed = collapsed.trim().trim_end_matches(['.', '-', '_']).trim();
+    if trimmed.is_empty() {
+        stem.to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
 /// Limpia un segmento individual de ruta para garantizar compatibilidad segura en Windows y Linux.
 pub fn sanitize_segment(raw: &str) -> String {
     let mut cleaned = String::with_capacity(raw.len());

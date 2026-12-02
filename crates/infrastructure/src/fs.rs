@@ -97,6 +97,13 @@ impl FileSystemPort for LocalFileSystem {
         Ok(())
     }
 
+    fn content_hash(&self, path: &Path) -> Option<String> {
+        let mut file = fs::File::open(path).ok()?;
+        let mut hasher = blake3::Hasher::new();
+        std::io::copy(&mut file, &mut hasher).ok()?;
+        Some(hasher.finalize().to_hex().to_string())
+    }
+
     fn apply_folder_icon(&self, dir: &Path, icon: FolderIconKind) -> DomainResult<()> {
         if !dir.exists() || !dir.is_dir() {
             return Ok(());

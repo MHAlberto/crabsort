@@ -2,7 +2,7 @@
 
 use crate::icon;
 use crate::theme::{self, ThemeMode};
-use crapsort_application::{ExecutePlanUseCase, PlanUseCase, RollbackUseCase};
+use crapsort_application::{ExecutePlanUseCase, PlanOptions, PlanUseCase, RollbackUseCase};
 use crapsort_domain::{
     BatchRecord, ConfigRepository, ExtensionRule, ExtractorKind, FolderDepthPreset,
     HistoryRepository, OrganizationPlan, PlannedAction, Profile, ReleaseInfo, RulesConfig,
@@ -17,7 +17,7 @@ use iced::widget::{
     scrollable, text, text_input,
 };
 use iced::{Alignment, Element, Length, Task, Theme, window};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 use uuid::Uuid;
 
@@ -111,10 +111,15 @@ pub enum Message {
     CloneActiveProfileRequested,
     ApplyDepthPreset(FolderDepthPreset),
 
-    // Carpeta y Dry-Run
+    // Carpeta, opciones y Dry-Run
     PickFolderRequested,
     FolderPicked(Option<PathBuf>),
     RescanRequested,
+    ToggleRecursive,
+    ToggleCleanFilenames,
+    ToggleDetectDuplicates,
+    ToggleFolderCard(String),
+    ExcludeOperation(Uuid),
     PlanComputed(Result<OrganizationPlan, String>),
 
     // Ejecución y Rollback
@@ -160,6 +165,8 @@ pub struct CrapSortApp {
     theme_mode: ThemeMode,
 
     selected_folder: Option<PathBuf>,
+    plan_options: PlanOptions,
+    expanded_folders: HashSet<String>,
     plan: Option<OrganizationPlan>,
     selected_op_id: Option<Uuid>,
     batches: Vec<BatchRecord>,
@@ -204,6 +211,8 @@ impl CrapSortApp {
             customize_tab: CustomizeTab::Structure,
             theme_mode: ThemeMode::Light,
             selected_folder: None,
+            plan_options: PlanOptions::default(),
+            expanded_folders: HashSet::new(),
             plan: None,
             selected_op_id: None,
             batches: Vec::new(),
@@ -262,6 +271,7 @@ impl CrapSortApp {
             return Task::none();
         };
         let profile = self.active_profile();
+        let options = self.plan_options;
         let cache_path = TomlConfigRepository::default_metadata_cache_path();
         self.busy = true;
         self.status_message = format!("Analizando '{}'...", folder.display());
@@ -277,7 +287,7 @@ impl CrapSortApp {
                             LocalFileSystem::new(),
                         );
                         planner
-                            .build_plan(&folder, &profile)
+                            .build_plan_with_options(&folder, &profile, options)
                             .map_err(|e| e.to_string())
                     }
                     Err(_) => {
@@ -287,7 +297,7 @@ impl CrapSortApp {
                             LocalFileSystem::new(),
                         );
                         planner
-                            .build_plan(&folder, &profile)
+                            .build_plan_with_options(&folder, &profile, options)
                             .map_err(|e| e.to_string())
                     }
                 }
@@ -384,6 +394,33 @@ impl CrapSortApp {
             }
             Message::FolderPicked(None) => Task::none(),
             Message::RescanRequested => self.trigger_scan(),
+            Message::ToggleRecursive => {
+                self.plan_options.recursive = !self.plan_options.recursive;
+                self.trigger_scan()
+            }
+            Message::ToggleCleanFilenames => {
+                self.plan_options.clean_filenames = !self.plan_options.clean_filenames;
+                self.trigger_scan()
+            }
+            Message::ToggleDetectDuplicates => {
+                self.plan_options.detect_duplicates = !self.plan_options.detect_duplicates;
+                self.trigger_scan()
+            }
+            Message::ToggleFolderCard(folder) => {
+                if !self.expanded_folders.remove(&folder) {
+                    self.expanded_folders.insert(folder);
+                }
+                Task::none()
+            }
+            Message::ExcludeOperation(op_id) => {
+                if let Some(plan) = self.plan.as_mut()
+                    && let Some(op) = plan.operations.iter_mut().find(|o| o.id == op_id)
+                {
+                    op.action = PlannedAction::Skip;
+                    op.reason = Some("Excluido manualmente".into());
+                }
+                Task::none()
+            }
             Message::PlanComputed(result) => {
                 self.busy = false;
                 match result {
@@ -835,8 +872,9 @@ impl CrapSortApp {
                 .into();
         };
 
-        // Agrupar por ruta de carpeta destino (ej. "PDF / Matematicas", "EPUB / Literatura", "Office / Word")
-        let mut folder_groups: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+        // Agrupar operaciones por ruta de carpeta destino para tarjetas desplegables
+        let mut folder_groups: BTreeMap<String, Vec<&crapsort_domain::FileOperation>> =
+            BTreeMap::new();
         for op in &plan.operations {
             if op.action == PlannedAction::Skip {
                 continue;
@@ -856,53 +894,146 @@ impl CrapSortApp {
                     .filter(|s| !s.is_empty())
                     .unwrap_or_else(|| op.category.clone())
             };
-            let entry = folder_groups.entry(folder_label).or_insert((0, 0));
-            if op.action == PlannedAction::Move {
-                entry.0 += 1;
-            } else if op.action == PlannedAction::ProtectedProject {
-                entry.1 += 1;
-            }
+            folder_groups.entry(folder_label).or_default().push(op);
         }
 
         let mut cards = Column::new().spacing(8);
         if folder_groups.is_empty() {
             cards = cards.push(
                 container(
-                    text("Esta carpeta ya está ordenada según el perfil seleccionado.")
+                    text("No hay archivos pendientes por organizar en esta carpeta.")
                         .size(13)
                         .color(t.muted),
                 )
-                .padding(20)
+                .padding(24)
                 .center_x(Length::Fill),
             );
         } else {
-            for (folder_name, (moves, protected)) in folder_groups {
+            for (folder_name, ops) in folder_groups {
+                let protected = ops
+                    .iter()
+                    .filter(|o| o.action == PlannedAction::ProtectedProject)
+                    .count();
+                let moves = ops
+                    .iter()
+                    .filter(|o| o.action == PlannedAction::Move)
+                    .count();
+                let is_expanded = self.expanded_folders.contains(&folder_name);
+
                 let (label, accent) = if protected > 0 {
                     (format!("{protected} protegidos"), t.amber)
+                } else if folder_name == "Duplicados" {
+                    (format!("{moves} duplicados"), t.amber)
                 } else if moves == 1 {
                     ("1 archivo".to_string(), t.emerald)
                 } else {
                     (format!("{moves} archivos"), t.emerald)
                 };
 
+                let chevron = if is_expanded { "▾" } else { "▸" };
+                let header_btn = button(
+                    row![
+                        text(chevron).size(12).color(t.muted),
+                        text(folder_name.clone()).size(14).color(t.text),
+                        Space::with_width(Length::Fill),
+                        container(text(label).size(11).color(accent))
+                            .padding([3, 10])
+                            .style(theme::badge_container(accent)),
+                    ]
+                    .spacing(10)
+                    .align_y(Alignment::Center),
+                )
+                .padding([10, 14])
+                .width(Length::Fill)
+                .style(theme::selectable_item(mode, is_expanded))
+                .on_press(Message::ToggleFolderCard(folder_name.clone()));
+
+                let mut card_col = Column::new().push(header_btn).spacing(6);
+
+                if is_expanded {
+                    let mut file_rows = Column::new().spacing(4);
+                    for op in ops {
+                        let src_name = op
+                            .source
+                            .file_name()
+                            .and_then(|n| n.to_str())
+                            .unwrap_or("?");
+                        let dst_name = op
+                            .destination
+                            .file_name()
+                            .and_then(|n| n.to_str())
+                            .unwrap_or(src_name);
+
+                        let display = if src_name != dst_name {
+                            format!("{src_name}  →  {dst_name}")
+                        } else {
+                            src_name.to_string()
+                        };
+
+                        let exclude_btn: Element<'_, Message> = if op.action == PlannedAction::Move
+                        {
+                            button(text("×").size(11))
+                                .padding([2, 7])
+                                .style(theme::secondary_button(mode))
+                                .on_press(Message::ExcludeOperation(op.id))
+                                .into()
+                        } else {
+                            Space::with_width(Length::Shrink).into()
+                        };
+
+                        file_rows = file_rows.push(
+                            row![
+                                text(display).size(12).color(t.muted).width(Length::Fill),
+                                exclude_btn,
+                            ]
+                            .spacing(8)
+                            .align_y(Alignment::Center)
+                            .padding([3, 10]),
+                        );
+                    }
+                    card_col = card_col.push(horizontal_rule(1)).push(file_rows);
+                }
+
                 cards = cards.push(
-                    container(
-                        row![
-                            text(folder_name).size(14).color(t.text),
-                            Space::with_width(Length::Fill),
-                            container(text(label).size(11).color(accent))
-                                .padding([3, 10])
-                                .style(theme::badge_container(accent)),
-                        ]
-                        .spacing(12)
-                        .align_y(Alignment::Center),
-                    )
-                    .padding([12, 16])
-                    .width(Length::Fill)
-                    .style(theme::elevated_card(mode)),
+                    container(card_col)
+                        .padding(4)
+                        .width(Length::Fill)
+                        .style(theme::elevated_card(mode)),
                 );
             }
         }
+
+        let options_strip = row![
+            button(
+                text(if self.plan_options.recursive {
+                    "Alcance: Subcarpetas"
+                } else {
+                    "Alcance: Solo sueltos"
+                })
+                .size(11),
+            )
+            .padding([5, 10])
+            .style(theme::selectable_item(mode, self.plan_options.recursive))
+            .on_press(Message::ToggleRecursive),
+            button(text("Limpiar nombres").size(11))
+                .padding([5, 10])
+                .style(theme::selectable_item(
+                    mode,
+                    self.plan_options.clean_filenames
+                ))
+                .on_press(Message::ToggleCleanFilenames),
+            button(text("Duplicados BLAKE3").size(11))
+                .padding([5, 10])
+                .style(theme::selectable_item(
+                    mode,
+                    self.plan_options.detect_duplicates
+                ))
+                .on_press(Message::ToggleDetectDuplicates),
+            Space::with_width(Length::Fill),
+            text(&self.status_message).size(11).color(t.muted),
+        ]
+        .spacing(6)
+        .align_y(Alignment::Center);
 
         let mut pick_btn = button(text("Cambiar carpeta").size(12))
             .padding([8, 14])
@@ -934,7 +1065,7 @@ impl CrapSortApp {
             column![
                 row![
                     column![
-                        text(format!("Carpetas a crear ({})", active.name))
+                        text(format!("Vista previa — {}", active.name))
                             .size(15)
                             .color(t.text),
                         text(folder_str).size(12).color(t.muted),
@@ -947,11 +1078,11 @@ impl CrapSortApp {
                 ]
                 .spacing(8)
                 .align_y(Alignment::Center),
-                text(&self.status_message).size(12).color(t.muted),
+                options_strip,
                 horizontal_rule(1),
                 scrollable(cards).height(Length::Fill),
             ]
-            .spacing(12),
+            .spacing(10),
         )
         .padding(16)
         .width(Length::Fill)
@@ -1015,19 +1146,11 @@ impl CrapSortApp {
                             .on_press(Message::ApplyDepthPreset(FolderDepthPreset::Flat)),
                     ]
                     .spacing(6),
-                    row![
-                        button(text("Por autor").size(11))
-                            .width(Length::Fill)
-                            .padding([6, 8])
-                            .style(theme::secondary_button(mode))
-                            .on_press(Message::ApplyDepthPreset(FolderDepthPreset::ByAuthor)),
-                        button(text("Por año").size(11))
-                            .width(Length::Fill)
-                            .padding([6, 8])
-                            .style(theme::secondary_button(mode))
-                            .on_press(Message::ApplyDepthPreset(FolderDepthPreset::ByYear)),
-                    ]
-                    .spacing(6),
+                    button(text("Por autor").size(11))
+                        .width(Length::Fill)
+                        .padding([6, 8])
+                        .style(theme::secondary_button(mode))
+                        .on_press(Message::ApplyDepthPreset(FolderDepthPreset::ByAuthor)),
                     button(text("+ Clonar perfil").size(12))
                         .width(Length::Fill)
                         .padding([7, 10])

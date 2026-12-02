@@ -21,7 +21,7 @@ fn benchmarks_1000_mixed_files_parallel_plan_execute_and_rollback() {
     for i in 0..total_files {
         let ext = extensions[i % extensions.len()];
         let file_path = root.join(format!("item_{i:04}_202604.{ext}"));
-        fs::write(file_path, b"crapsort-bench").unwrap();
+        fs::write(file_path, format!("crapsort-bench-{i}")).unwrap();
     }
 
     let config = default_config();

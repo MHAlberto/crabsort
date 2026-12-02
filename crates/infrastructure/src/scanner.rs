@@ -3,7 +3,8 @@ use crapsort_domain::{DomainError, DomainResult, FileEntry, FileScanner};
 use std::path::Path;
 use walkdir::WalkDir;
 
-/// Escáner local de archivos con protección atómica de directorios de proyecto.
+/// Escáner local de archivos con modo "Solo archivos sueltos" por defecto,
+/// protección atómica de proyectos y guardia contra directorios críticos del sistema.
 #[derive(Debug, Default, Clone)]
 pub struct LocalFileScanner;
 
@@ -20,6 +21,35 @@ impl LocalFileScanner {
         }
         None
     }
+
+    /// Evita organizar accidentalmente carpetas críticas del sistema operativo.
+    pub fn is_protected_system_dir(root: &Path) -> bool {
+        let normalized = root
+            .to_string_lossy()
+            .replace('\\', "/")
+            .trim_end_matches('/')
+            .to_ascii_lowercase();
+
+        let forbidden = [
+            "c:",
+            "c:/windows",
+            "c:/program files",
+            "c:/program files (x86)",
+            "c:/programdata",
+            "",
+            "/bin",
+            "/sbin",
+            "/usr",
+            "/etc",
+            "/lib",
+            "/system",
+            "/library",
+        ];
+
+        forbidden
+            .iter()
+            .any(|f| normalized == *f || (f.len() > 2 && normalized.starts_with(&format!("{f}/"))))
+    }
 }
 
 impl FileScanner for LocalFileScanner {
@@ -28,6 +58,7 @@ impl FileScanner for LocalFileScanner {
         root: &Path,
         project_markers: &[String],
         protect_projects: bool,
+        recursive: bool,
     ) -> DomainResult<Vec<FileEntry>> {
         if !root.exists() || !root.is_dir() {
             return Err(DomainError::FileSystem {
@@ -36,8 +67,20 @@ impl FileScanner for LocalFileScanner {
             });
         }
 
+        if Self::is_protected_system_dir(root) {
+            return Err(DomainError::FileSystem {
+                path: root.to_path_buf(),
+                message: "Carpeta del sistema protegida: CrapSort no permite reorganizar directorios del sistema operativo.".into(),
+            });
+        }
+
         let mut results = Vec::new();
-        let mut iter = WalkDir::new(root).follow_links(false).into_iter();
+        let walker = if recursive {
+            WalkDir::new(root).follow_links(false)
+        } else {
+            WalkDir::new(root).max_depth(1).follow_links(false)
+        };
+        let mut iter = walker.into_iter();
 
         while let Some(next_entry) = iter.next() {
             let entry = match next_entry {
@@ -65,7 +108,6 @@ impl FileScanner for LocalFileScanner {
                         marker,
                         modified_at,
                     ));
-                    // Nunca descender dentro de un proyecto protegido
                     iter.skip_current_dir();
                 }
                 continue;

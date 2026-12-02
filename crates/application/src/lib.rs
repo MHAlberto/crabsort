@@ -9,4 +9,4 @@ pub mod executor;
 pub mod planner;
 
 pub use executor::{ExecutePlanUseCase, RollbackUseCase};
-pub use planner::PlanUseCase;
+pub use planner::{PlanOptions, PlanUseCase};

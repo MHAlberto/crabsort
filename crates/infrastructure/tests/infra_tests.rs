@@ -145,7 +145,7 @@ fn scanner_protects_project_directories_atomically() {
 
     let markers = vec!["Cargo.toml".into(), "main.typ".into()];
     let entries = LocalFileScanner::new()
-        .scan(root, &markers, true)
+        .scan(root, &markers, true, true)
         .expect("escaneo exitoso");
 
     assert_eq!(entries.len(), 3);
@@ -288,4 +288,46 @@ fn extracts_epub_metadata_from_container_and_opf() {
     assert_eq!(meta.title.as_deref(), Some("Orgullo y prejuicio"));
     assert_eq!(meta.author.as_deref(), Some("Jane Austen"));
     assert_eq!(meta.classify_topic("orgullo"), "Literatura");
+}
+
+#[test]
+fn auto_migrates_old_date_config_while_preserving_custom_rules() {
+    use crapsort_domain::{CURRENT_SCHEMA_VERSION, ConfigRepository, ExtensionRule, ExtractorKind};
+    use crapsort_infrastructure::{LocalFileScanner, TomlConfigRepository};
+
+    let dir = tempdir().unwrap();
+    let cfg_path = dir.path().join("reglas.toml");
+    let repo = TomlConfigRepository::new(cfg_path.clone());
+
+    let mut old = crapsort_domain::default_config();
+    old.schema_version = 1;
+    old.add_custom_rule(
+        "oficina",
+        ExtensionRule {
+            id: "custom_mnota".into(),
+            name: "Notas Custom".into(),
+            extensions: vec!["mnota".into()],
+            category: "MisNotas".into(),
+            extractor: ExtractorKind::None,
+            destination_template: "{categoria}/{nombre_original}.{ext}".into(),
+            filename_regex: None,
+            enabled: true,
+            priority: 50,
+        },
+    )
+    .unwrap();
+    repo.save_config(&old).unwrap();
+
+    let migrated = repo.load_config().expect("auto-migración");
+    assert_eq!(migrated.schema_version, CURRENT_SCHEMA_VERSION);
+    let office = migrated.profile("oficina").unwrap();
+    assert!(office.find_rule_for_extension("mnota").is_some());
+    assert!(!office.default_template.contains("{anio}"));
+
+    assert!(LocalFileScanner::is_protected_system_dir(
+        std::path::Path::new("C:\\Windows\\System32")
+    ));
+    assert!(LocalFileScanner::is_protected_system_dir(
+        std::path::Path::new("/usr/bin")
+    ));
 }

@@ -363,3 +363,17 @@ fn classifies_topics_without_dates_and_falls_back_to_otros() {
         assert_eq!(topic, expected, "Tema incorrecto para '{name}'");
     }
 }
+
+#[test]
+fn cleans_noisy_download_suffixes_from_filenames() {
+    use crapsort_domain::clean_download_stem;
+
+    assert_eq!(
+        clean_download_stem("Ana Karenina (Tolstoi Leon) (z-library.sk, 1lib.sk, z-lib.sk)"),
+        "Ana Karenina (Tolstoi Leon)"
+    );
+    assert_eq!(
+        clean_download_stem("Differential Geometry (Z-Library) "),
+        "Differential Geometry"
+    );
+}

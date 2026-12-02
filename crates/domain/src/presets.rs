@@ -36,12 +36,16 @@ fn rule(spec: RuleSpec<'_>) -> ExtensionRule {
     }
 }
 
+/// Versión actual del esquema de presets declarativos (`reglas.toml`).
+/// Incrementar este valor dispara la migración automática de perfiles base sin borrar reglas custom.
+pub const CURRENT_SCHEMA_VERSION: u32 = 6;
+
 /// Genera la configuración declarativa inicial (`reglas.toml` por defecto) enfocada en
 /// clasificación temática real por metadatos (`PDF/{tema}/`, `EPUB/{tema}/`, `Office/Word/`,
 /// `Office/Excel/`, `Office/PowerPoint/`, etc.) — sin fechas ni años innecesarios.
 pub fn default_config() -> RulesConfig {
     RulesConfig {
-        schema_version: 5,
+        schema_version: CURRENT_SCHEMA_VERSION,
         active_profile_id: "universal".to_string(),
         profiles: vec![
             universal_profile(),

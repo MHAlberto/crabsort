@@ -9,14 +9,14 @@ use uuid::Uuid;
 pub trait FileScanner: Send + Sync {
     /// Escanea `root` devolviendo archivos y directorios de proyecto atómicos.
     ///
-    /// Si `protect_projects` es `true`, cualquier directorio que contenga uno de
-    /// `project_markers` debe emitirse como una única `FileEntry` con `is_project_dir = true`
-    /// y nunca recorrerse internamente.
+    /// Si `recursive` es `false`, escanea únicamente los archivos sueltos en la raíz de `root`
+    /// respetando las subcarpetas existentes.
     fn scan(
         &self,
         root: &Path,
         project_markers: &[String],
         protect_projects: bool,
+        recursive: bool,
     ) -> DomainResult<Vec<FileEntry>>;
 }
 
@@ -36,6 +36,10 @@ pub trait FileSystemPort: Send + Sync {
     fn create_dir_all(&self, path: &Path) -> DomainResult<()>;
     fn move_entry(&self, from: &Path, to: &Path) -> DomainResult<()>;
     fn remove_empty_dir(&self, path: &Path) -> DomainResult<()>;
+    /// Calcula el hash de contenido (BLAKE3) para detectar duplicados exactos.
+    fn content_hash(&self, _path: &Path) -> Option<String> {
+        None
+    }
     /// Aplica un icono nativo a una carpeta creada (Windows `desktop.ini` / Linux `.directory`).
     fn apply_folder_icon(&self, _dir: &Path, _icon: FolderIconKind) -> DomainResult<()> {
         Ok(())

@@ -2,14 +2,35 @@
 
 use crapsort_domain::{
     DomainResult, FileEntry, FileMetadata, FileOperation, FileScanner, FileSystemPort,
-    MetadataExtractor, OrganizationPlan, PlanMetrics, PlannedAction, Profile,
+    MetadataExtractor, OrganizationPlan, PlanMetrics, PlannedAction, Profile, clean_download_stem,
     render_destination_path,
 };
 use rayon::prelude::*;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 use uuid::Uuid;
+
+/// Opciones de escaneo y planificación Dry-Run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PlanOptions {
+    /// Si es `false` (por defecto), solo analiza archivos sueltos en la raíz y respeta subcarpetas existentes.
+    pub recursive: bool,
+    /// Si es `true`, limpia basura típica de descargas como `(z-library.sk, 1lib.sk, z-lib.sk)`.
+    pub clean_filenames: bool,
+    /// Si es `true` (por defecto), detecta duplicados exactos por tamaño + hash BLAKE3 y los aparta en `Duplicados/`.
+    pub detect_duplicates: bool,
+}
+
+impl Default for PlanOptions {
+    fn default() -> Self {
+        Self {
+            recursive: false,
+            clean_filenames: false,
+            detect_duplicates: true,
+        }
+    }
+}
 
 /// Caso de uso: Escaneo + Planificación Dry-Run paralela (genera un Diff sin modificar el disco).
 pub struct PlanUseCase<S, E, F> {
@@ -32,24 +53,51 @@ where
         }
     }
 
-    /// Escanea `root_dir` y construye un `OrganizationPlan` (Dry-Run Diff) en paralelo con `rayon`,
-    /// midiendo latencias reales y rendimiento en archivos/segundo.
+    /// Escanea `root_dir` con opciones por defecto (`Solo archivos sueltos`, deduplicación BLAKE3 activa).
     pub fn build_plan(&self, root_dir: &Path, profile: &Profile) -> DomainResult<OrganizationPlan> {
+        self.build_plan_with_options(root_dir, profile, PlanOptions::default())
+    }
+
+    /// Escanea `root_dir` y construye un `OrganizationPlan` (Dry-Run Diff) en paralelo con `rayon`.
+    pub fn build_plan_with_options(
+        &self,
+        root_dir: &Path,
+        profile: &Profile,
+        options: PlanOptions,
+    ) -> DomainResult<OrganizationPlan> {
         let total_start = Instant::now();
 
         let scan_start = Instant::now();
-        let entries =
-            self.scanner
-                .scan(root_dir, &profile.project_markers, profile.protect_projects)?;
+        let entries = self.scanner.scan(
+            root_dir,
+            &profile.project_markers,
+            profile.protect_projects,
+            options.recursive,
+        )?;
         let scan_duration_ms = scan_start.elapsed().as_millis() as u64;
-
         let total_bytes: u64 = entries.iter().map(|e| e.size_bytes).sum();
 
-        // Fase paralela: extracción de metadatos y renderizado de destino
         let plan_start = Instant::now();
+
+        // Pre-detección ultrarrápida de duplicados exactos (BLAKE3 solo cuando 2+ archivos comparten tamaño exacto)
+        let duplicate_paths = if options.detect_duplicates {
+            self.find_exact_duplicates(&entries)
+        } else {
+            HashSet::new()
+        };
+
+        // Fase paralela: extracción de metadatos y renderizado de destino
         let mut operations: Vec<FileOperation> = entries
             .par_iter()
-            .map(|entry| self.plan_entry_without_collision(root_dir, profile, entry))
+            .map(|entry| {
+                self.plan_entry_without_collision(
+                    root_dir,
+                    profile,
+                    entry,
+                    options.clean_filenames,
+                    duplicate_paths.contains(&entry.path),
+                )
+            })
             .collect::<DomainResult<Vec<_>>>()?;
 
         // Fase determinista: detección de colisiones contra disco y dentro del mismo lote
@@ -87,11 +135,48 @@ where
         })
     }
 
+    fn find_exact_duplicates(&self, entries: &[FileEntry]) -> HashSet<PathBuf> {
+        let mut by_size: HashMap<u64, Vec<&FileEntry>> = HashMap::new();
+        for e in entries {
+            if !e.is_project_dir && e.size_bytes > 0 {
+                by_size.entry(e.size_bytes).or_default().push(e);
+            }
+        }
+
+        let candidates: Vec<&FileEntry> = by_size
+            .into_values()
+            .filter(|group| group.len() > 1)
+            .flatten()
+            .collect();
+
+        if candidates.is_empty() {
+            return HashSet::new();
+        }
+
+        let hashed: Vec<(&PathBuf, Option<String>)> = candidates
+            .par_iter()
+            .map(|e| (&e.path, self.fs.content_hash(&e.path)))
+            .collect();
+
+        let mut seen_hashes: HashSet<String> = HashSet::new();
+        let mut duplicates: HashSet<PathBuf> = HashSet::new();
+        for (path, hash_opt) in hashed {
+            if let Some(hash) = hash_opt
+                && !seen_hashes.insert(hash)
+            {
+                duplicates.insert(path.clone());
+            }
+        }
+        duplicates
+    }
+
     fn plan_entry_without_collision(
         &self,
         root_dir: &Path,
         profile: &Profile,
         entry: &FileEntry,
+        clean_filenames: bool,
+        is_duplicate: bool,
     ) -> DomainResult<FileOperation> {
         // 1. Protección atómica de proyectos
         if entry.is_project_dir {
@@ -150,7 +235,28 @@ where
             });
         }
 
-        // 2. Buscar regla declarativa por extensión
+        // 2. Duplicado exacto detectado por BLAKE3
+        if is_duplicate {
+            let dest_rel = render_destination_path(
+                "Duplicados/{nombre_original}.{ext}",
+                "Duplicados",
+                entry,
+                &FileMetadata::default(),
+            )?;
+            return Ok(FileOperation {
+                id: Uuid::new_v4(),
+                source: entry.path.clone(),
+                destination: root_dir.join(dest_rel),
+                action: PlannedAction::Move,
+                category: "Duplicados".into(),
+                matched_rule: Some("blake3_duplicate".into()),
+                metadata: FileMetadata::default(),
+                reason: Some("Duplicado exacto (BLAKE3)".into()),
+                is_directory: false,
+            });
+        }
+
+        // 3. Buscar regla declarativa por extensión
         let Some(ext) = entry.extension.as_deref() else {
             return Ok(FileOperation {
                 id: Uuid::new_v4(),
@@ -182,13 +288,25 @@ where
             });
         };
 
-        // 3. Extraer metadatos y renderizar destino
+        // 4. Extraer metadatos y renderizar destino (con limpieza opcional de nombre)
         let metadata =
             self.extractor
                 .extract(entry, rule.extractor, rule.filename_regex.as_deref())?;
 
-        let relative_dest =
-            render_destination_path(&rule.destination_template, &rule.category, entry, &metadata)?;
+        let effective_entry = if clean_filenames {
+            let mut copy = entry.clone();
+            copy.stem = clean_download_stem(&entry.stem);
+            copy
+        } else {
+            entry.clone()
+        };
+
+        let relative_dest = render_destination_path(
+            &rule.destination_template,
+            &rule.category,
+            &effective_entry,
+            &metadata,
+        )?;
         let destination = root_dir.join(relative_dest);
 
         if destination == entry.path {
