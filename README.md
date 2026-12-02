@@ -25,13 +25,13 @@
 
 **CrapSort** es una aplicación de escritorio **100% nativa en Rust** (Windows y Linux) diseñada para ordenar cualquier carpeta desordenada en segundos, con **vista previa Dry-Run** antes de tocar el disco y **Rollback exacto en SQLite** para deshacer cualquier cambio en un clic.
 
-### Características principales (`v0.4.2`)
+### Características principales (`v0.5.2`)
 
-- **Interfaz limpia con barra superior integrada:** ventana moderna sin marcos externos desperdiciados (logo, pestañas *Organizar / Personalizar*, cambio de tema *Claro / Oscuro*, *Deshacer* y controles de ventana integrados).
-- **Taxonomía sencilla y directa por defecto:** el perfil *Oficina* ordena al instante en carpetas limpias de 1 nivel (`PDF/`, `Word/`, `Excel/`, `PowerPoint/`, `Texto/`, `Correo y Contactos/`, `Comprimidos/`, `Datos y BI/`, etc.). En *Personalizar* puedes cambiar a *Por año*, *Año / Mes* o *Autor / Año* en 1 clic.
-- **Perfiles especializados precargados:** *Oficina*, *Todo (Universal)*, *Biblioteca Matemática*, *Física y Ciencias* (`.fits`, `.h5`, `.nc`, `.mat`, `.ipynb`), *Creativos y Multimedia*, *Descargas* y *Proyectos*.
+- **Auto-actualizador en 1 clic:** comprueba nuevas versiones en GitHub Releases al iniciar o desde el botón *Actualizar*, verifica `SHA256SUMS.txt` e instala automáticamente.
+- **Interfaz limpia con barra superior integrada:** ventana moderna sin marcos externos desperdiciados (logo, pestañas *Organizar / Personalizar*, *Actualizar*, cambio de tema *Claro / Oscuro*, *Deshacer* y controles de ventana integrados).
+- **Clasificación temática por metadatos (sin fechas):** organiza `PDF/` y `EPUB/` por tema (`Matematicas`, `Programacion`, `Historia`, `Literatura`, `Ciencias`, `Otros`, etc.) y `Office/` en `Word`, `Excel` y `PowerPoint`.
+- **Tarjetas desplegables, duplicados BLAKE3 y limpieza de nombres:** inspecciona cada carpeta en *Dry-Run*, excluye archivos individuales, detecta duplicados exactos y limpia etiquetas de descarga.
 - **100% declarativo (`reglas.toml`):** añade extensiones personalizadas (`.mnota`, `.crap`, `.apunte`) y clona perfiles sin tocar código.
-- **Extractores nativos + caché SQLite:** PDF (`lopdf` UTF-16BE + MediaBox + clasificación automática), Office XML (`docProps/core.xml`) y fallback Regex.
 - **Protección atómica de proyectos:** nunca desarma carpetas que contengan `.git`, `Cargo.toml`, `pyproject.toml`, `package.json`, `main.typ` o `main.tex`.
 - **Rápido y apto para PCs de bajos recursos:** planificación paralela con `rayon`, renderizador CPU ligero `tiny-skia` (sin requisito de GPU) e instaladores nativos para Windows (`setup.exe`) y Linux (`.deb`).
 
@@ -82,6 +82,8 @@ cargo run --release --bin crapsort
 ---
 
 ## Contribuidores
+
+- **[@MHAlberto](https://github.com/MHAlberto)** — Creador y mantenedor principal.
 
 <a href="https://github.com/MHAlberto/crabsort/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=MHAlberto/crabsort" alt="Contribuidores de CrapSort" />
