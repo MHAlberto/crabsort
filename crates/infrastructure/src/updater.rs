@@ -1,12 +1,18 @@
-use crapsort_domain::{DomainResult, ReleaseInfo, UpdateChecker};
+use crapsort_domain::{DomainError, DomainResult, ReleaseInfo, UpdateChecker};
 use semver::Version;
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::time::Duration;
 
-/// Repositorio oficial de GitHub para comprobación de actualizaciones.
+/// Repositorio oficial de GitHub para comprobación y descarga de actualizaciones.
 pub const DEFAULT_GITHUB_REPO: &str = "MHAlberto/crabsort";
 
-/// Adaptador de Auto-Updater que consulta la GitHub Releases API y compara versiones con `semver`.
+/// Adaptador de Auto-Updater que consulta la GitHub Releases API, compara versiones con `semver`,
+/// descarga el instalador oficial, verifica su SHA-256 contra `SHA256SUMS.txt` y lanza la actualización.
 #[derive(Debug, Clone)]
 pub struct GitHubUpdateChecker {
     repo: String,
@@ -23,11 +29,11 @@ impl GitHubUpdateChecker {
     pub fn new(repo: impl Into<String>) -> Self {
         Self {
             repo: repo.into(),
-            timeout: Duration::from_secs(6),
+            timeout: Duration::from_secs(8),
         }
     }
 
-    /// Compara una etiqueta de release (ej. `"v0.2.0"`) contra la versión actual usando `semver`.
+    /// Compara una etiqueta de release (ej. `"v0.5.2"`) contra la versión actual usando `semver`.
     pub fn is_newer_version(current_version: &str, latest_tag: &str) -> bool {
         let current = Version::parse(current_version.trim().trim_start_matches('v'));
         let latest = Version::parse(latest_tag.trim().trim_start_matches('v'));
@@ -36,6 +42,180 @@ impl GitHubUpdateChecker {
             _ => false,
         }
     }
+
+    /// Calcula el hash SHA-256 hexadecimal en minúsculas de un archivo en disco.
+    pub fn compute_file_sha256(path: &Path) -> DomainResult<String> {
+        let mut file = fs::File::open(path).map_err(|err| DomainError::FileSystem {
+            path: path.to_path_buf(),
+            message: format!("No se pudo leer el instalador descargado: {err}"),
+        })?;
+        let mut hasher = Sha256::new();
+        io::copy(&mut file, &mut hasher).map_err(|err| DomainError::FileSystem {
+            path: path.to_path_buf(),
+            message: format!("Error al calcular SHA-256: {err}"),
+        })?;
+        let digest = hasher.finalize();
+        Ok(digest.iter().map(|b| format!("{b:02x}")).collect())
+    }
+
+    /// Verifica un hash SHA-256 calculado contra el contenido de `SHA256SUMS.txt`.
+    pub fn verify_sha256_manifest(manifest: &str, file_name: &str, actual_hex: &str) -> bool {
+        let expected_lower = actual_hex.trim().to_ascii_lowercase();
+        for line in manifest.lines() {
+            let mut parts = line.split_whitespace();
+            let Some(hash) = parts.next() else {
+                continue;
+            };
+            let Some(name) = parts.next() else {
+                continue;
+            };
+            let clean_name = name.trim_start_matches('*');
+            if clean_name == file_name {
+                return hash.eq_ignore_ascii_case(&expected_lower);
+            }
+        }
+        false
+    }
+
+    /// Descarga el instalador del release, valida su SHA-256 contra `SHA256SUMS.txt` y lo ejecuta.
+    /// Retorna la ruta del instalador lanzado (en Windows conviene cerrar la app justo después).
+    pub fn download_and_install(release: &ReleaseInfo) -> DomainResult<PathBuf> {
+        let Some(installer_url) = release.installer_url.as_deref() else {
+            Self::open_url_in_browser(&release.download_url);
+            return Err(DomainError::InvalidConfig(
+                "No se encontró un instalador directo para este sistema; se abrió GitHub Releases."
+                    .into(),
+            ));
+        };
+
+        let file_name = release
+            .installer_name
+            .clone()
+            .unwrap_or_else(|| format!("crapsort-v{}-update.bin", release.version));
+
+        let update_dir = std::env::temp_dir().join("crapsort-updates");
+        fs::create_dir_all(&update_dir).map_err(|err| DomainError::FileSystem {
+            path: update_dir.clone(),
+            message: format!("No se pudo crear carpeta temporal de actualización: {err}"),
+        })?;
+        let target_path = update_dir.join(&file_name);
+
+        let agent = ureq::AgentBuilder::new()
+            .timeout(Duration::from_secs(90))
+            .build();
+
+        // 1. Descargar el instalador
+        let resp = agent
+            .get(installer_url)
+            .set(
+                "User-Agent",
+                &format!("CrapSort/{}", env!("CARGO_PKG_VERSION")),
+            )
+            .call()
+            .map_err(|err| {
+                DomainError::Storage(format!("Error al descargar actualización: {err}"))
+            })?;
+
+        let mut reader = resp.into_reader();
+        let mut out_file =
+            fs::File::create(&target_path).map_err(|err| DomainError::FileSystem {
+                path: target_path.clone(),
+                message: format!("No se pudo guardar el instalador: {err}"),
+            })?;
+        io::copy(&mut reader, &mut out_file).map_err(|err| DomainError::FileSystem {
+            path: target_path.clone(),
+            message: format!("Error escribiendo el instalador: {err}"),
+        })?;
+        drop(out_file);
+
+        // 2. Verificar integridad criptográfica con SHA256SUMS.txt
+        if let Some(sums_url) = release.checksums_url.as_deref() {
+            let sums_text = agent
+                .get(sums_url)
+                .set(
+                    "User-Agent",
+                    &format!("CrapSort/{}", env!("CARGO_PKG_VERSION")),
+                )
+                .call()
+                .map_err(|err| {
+                    let _ = fs::remove_file(&target_path);
+                    DomainError::Storage(format!("No se pudo descargar SHA256SUMS.txt: {err}"))
+                })?
+                .into_string()
+                .map_err(|err| {
+                    let _ = fs::remove_file(&target_path);
+                    DomainError::Storage(format!("SHA256SUMS.txt inválido: {err}"))
+                })?;
+
+            let actual_sha = Self::compute_file_sha256(&target_path)?;
+            if !Self::verify_sha256_manifest(&sums_text, &file_name, &actual_sha) {
+                let _ = fs::remove_file(&target_path);
+                return Err(DomainError::Storage(
+                    "Verificación SHA-256 fallida: el instalador descargado fue descartado por seguridad.".into(),
+                ));
+            }
+        }
+
+        // 3. Lanzar el instalador nativo
+        #[cfg(windows)]
+        {
+            let mut cmd = Command::new(&target_path);
+            if file_name.ends_with("-setup.exe") {
+                cmd.args(["/SILENT", "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"]);
+            }
+            cmd.spawn().map_err(|err| DomainError::FileSystem {
+                path: target_path.clone(),
+                message: format!("No se pudo iniciar el instalador: {err}"),
+            })?;
+        }
+
+        #[cfg(not(windows))]
+        {
+            let _ = Command::new("xdg-open").arg(&target_path).spawn();
+        }
+
+        Ok(target_path)
+    }
+
+    fn open_url_in_browser(url: &str) {
+        #[cfg(windows)]
+        {
+            let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = Command::new("xdg-open").arg(url).spawn();
+        }
+    }
+
+    fn pick_platform_installer(assets: &[GitHubAsset]) -> Option<(&str, &str)> {
+        #[cfg(windows)]
+        {
+            assets
+                .iter()
+                .find(|a| a.name.ends_with("-windows-x64-setup.exe"))
+                .or_else(|| {
+                    assets
+                        .iter()
+                        .find(|a| a.name.ends_with(".exe") && !a.name.contains("linux"))
+                })
+                .map(|a| (a.name.as_str(), a.browser_download_url.as_str()))
+        }
+        #[cfg(not(windows))]
+        {
+            assets
+                .iter()
+                .find(|a| a.name.ends_with(".deb"))
+                .or_else(|| assets.iter().find(|a| a.name.ends_with(".tar.gz")))
+                .map(|a| (a.name.as_str(), a.browser_download_url.as_str()))
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct GitHubAsset {
+    name: String,
+    browser_download_url: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -43,6 +223,8 @@ struct GitHubReleaseResponse {
     tag_name: String,
     html_url: String,
     body: Option<String>,
+    #[serde(default)]
+    assets: Vec<GitHubAsset>,
 }
 
 impl UpdateChecker for GitHubUpdateChecker {
@@ -57,10 +239,7 @@ impl UpdateChecker for GitHubUpdateChecker {
             .call()
         {
             Ok(resp) => resp,
-            Err(_) => {
-                // Sin conexión, rate-limit o aún sin releases publicados: degradar silenciosamente
-                return Ok(None);
-            }
+            Err(_) => return Ok(None),
         };
 
         let release: GitHubReleaseResponse = match response.into_json() {
@@ -69,9 +248,19 @@ impl UpdateChecker for GitHubUpdateChecker {
         };
 
         if Self::is_newer_version(current_version, &release.tag_name) {
+            let picked = Self::pick_platform_installer(&release.assets);
+            let checksums_url = release
+                .assets
+                .iter()
+                .find(|a| a.name.eq_ignore_ascii_case("SHA256SUMS.txt"))
+                .map(|a| a.browser_download_url.clone());
+
             Ok(Some(ReleaseInfo {
                 version: release.tag_name.trim_start_matches('v').to_string(),
                 download_url: release.html_url,
+                installer_name: picked.map(|(n, _)| n.to_string()),
+                installer_url: picked.map(|(_, u)| u.to_string()),
+                checksums_url,
                 release_notes: release.body,
             }))
         } else {

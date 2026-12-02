@@ -204,6 +204,36 @@ fn semver_updater_compares_versions_correctly() {
 }
 
 #[test]
+fn updater_computes_and_verifies_sha256_manifest() {
+    let dir = tempdir().unwrap();
+    let installer = dir.path().join("crapsort-v0.5.2-windows-x64-setup.exe");
+    fs::write(&installer, b"crapsort-installer-binary-payload").unwrap();
+
+    let digest = GitHubUpdateChecker::compute_file_sha256(&installer).expect("sha256");
+    assert_eq!(digest.len(), 64);
+
+    let manifest = format!(
+        "0000000000000000000000000000000000000000000000000000000000000000  otro.zip\n{digest}  *crapsort-v0.5.2-windows-x64-setup.exe\n"
+    );
+
+    assert!(GitHubUpdateChecker::verify_sha256_manifest(
+        &manifest,
+        "crapsort-v0.5.2-windows-x64-setup.exe",
+        &digest,
+    ));
+    assert!(!GitHubUpdateChecker::verify_sha256_manifest(
+        &manifest,
+        "crapsort-v0.5.2-windows-x64-setup.exe",
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    ));
+    assert!(!GitHubUpdateChecker::verify_sha256_manifest(
+        &manifest,
+        "inexistente.exe",
+        &digest,
+    ));
+}
+
+#[test]
 fn sqlite_metadata_cache_avoids_reextracting_unchanged_files() {
     use crapsort_domain::{ExtractorKind, FileEntry, FileMetadata, MetadataExtractor};
     use crapsort_infrastructure::CachedMetadataExtractor;

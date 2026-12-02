@@ -151,7 +151,13 @@ pub enum Message {
     DiffFilterChanged(DiffFilter),
 
     // Auto-Updater
-    UpdateChecked(Option<ReleaseInfo>),
+    CheckUpdatesRequested,
+    UpdateChecked {
+        result: Result<Option<ReleaseInfo>, String>,
+        manual: bool,
+    },
+    InstallUpdateRequested,
+    UpdateInstallFinished(Result<PathBuf, String>),
 }
 
 pub struct CrapSortApp {
@@ -190,6 +196,8 @@ pub struct CrapSortApp {
 
     // Estado
     busy: bool,
+    checking_updates: bool,
+    updating: bool,
     status_message: String,
     available_update: Option<ReleaseInfo>,
 }
@@ -228,6 +236,8 @@ impl CrapSortApp {
             diff_search: String::new(),
             diff_filter: DiffFilter::All,
             busy: false,
+            checking_updates: false,
+            updating: false,
             status_message: "Selecciona una carpeta para ver cómo quedaría organizada.".to_string(),
             available_update: None,
         };
@@ -246,10 +256,12 @@ impl CrapSortApp {
                 let checker = GitHubUpdateChecker::default();
                 checker
                     .check_for_update(env!("CARGO_PKG_VERSION"))
-                    .ok()
-                    .flatten()
+                    .map_err(|e| e.to_string())
             },
-            Message::UpdateChecked,
+            |result| Message::UpdateChecked {
+                result,
+                manual: false,
+            },
         );
 
         (app, Task::batch([load_history_task, update_task]))
@@ -647,10 +659,96 @@ impl CrapSortApp {
                 self.diff_filter = filter;
                 Task::none()
             }
-            Message::UpdateChecked(info) => {
-                self.available_update = info;
+            Message::CheckUpdatesRequested => {
+                if self.checking_updates || self.updating {
+                    return Task::none();
+                }
+                self.checking_updates = true;
+                self.status_message = format!(
+                    "Buscando actualizaciones en GitHub (actual v{})...",
+                    env!("CARGO_PKG_VERSION")
+                );
+                Task::perform(
+                    async move {
+                        let checker = GitHubUpdateChecker::default();
+                        checker
+                            .check_for_update(env!("CARGO_PKG_VERSION"))
+                            .map_err(|e| e.to_string())
+                    },
+                    |result| Message::UpdateChecked {
+                        result,
+                        manual: true,
+                    },
+                )
+            }
+            Message::UpdateChecked { result, manual } => {
+                self.checking_updates = false;
+                match result {
+                    Ok(Some(rel)) => {
+                        if manual || self.selected_folder.is_none() {
+                            self.status_message = format!(
+                                "Nueva versión v{} disponible. Haz clic en «Actualizar a v{}» para instalar.",
+                                rel.version, rel.version
+                            );
+                        }
+                        self.available_update = Some(rel);
+                    }
+                    Ok(None) => {
+                        self.available_update = None;
+                        if manual {
+                            self.status_message = format!(
+                                "Ya tienes la última versión (v{}).",
+                                env!("CARGO_PKG_VERSION")
+                            );
+                        }
+                    }
+                    Err(err) => {
+                        if manual {
+                            self.status_message = format!("No se pudo consultar GitHub: {err}");
+                        }
+                    }
+                }
                 Task::none()
             }
+            Message::InstallUpdateRequested => {
+                let Some(rel) = self.available_update.clone() else {
+                    return Task::none();
+                };
+                if self.updating {
+                    return Task::none();
+                }
+                self.updating = true;
+                self.status_message =
+                    format!("Descargando y verificando SHA-256 de v{}...", rel.version);
+                Task::perform(
+                    async move {
+                        GitHubUpdateChecker::download_and_install(&rel).map_err(|e| e.to_string())
+                    },
+                    Message::UpdateInstallFinished,
+                )
+            }
+            Message::UpdateInstallFinished(result) => match result {
+                Ok(_path) => {
+                    #[cfg(windows)]
+                    {
+                        self.status_message =
+                            "Instalador iniciado. Cerrando CrapSort para actualizar...".into();
+                        window::get_latest().and_then(window::close)
+                    }
+                    #[cfg(not(windows))]
+                    {
+                        self.updating = false;
+                        self.status_message =
+                            format!("Paquete descargado y abierto: {}", _path.display());
+                        Task::none()
+                    }
+                }
+                Err(err) => {
+                    self.updating = false;
+                    self.status_message = format!("Error al actualizar: {err}");
+                    Task::none()
+                }
+            },
         }
     }
 
@@ -724,17 +822,30 @@ impl CrapSortApp {
         )
         .on_press(Message::DragWindow);
 
-        let update_badge: Element<'_, Message> = if let Some(rel) = &self.available_update {
-            container(
-                text(format!("Nueva v{}", rel.version))
-                    .size(11)
-                    .color(t.accent),
-            )
-            .padding([3, 8])
-            .style(theme::badge_container(t.accent))
-            .into()
+        let update_btn: Element<'_, Message> = if self.updating {
+            button(text("Actualizando...").size(11))
+                .padding([5, 10])
+                .style(theme::primary_button(mode))
+                .into()
+        } else if let Some(rel) = &self.available_update {
+            button(text(format!("Actualizar a v{}", rel.version)).size(11))
+                .padding([5, 10])
+                .style(theme::primary_button(mode))
+                .on_press(Message::InstallUpdateRequested)
+                .into()
         } else {
-            Space::with_width(Length::Shrink).into()
+            let label = if self.checking_updates {
+                "Buscando..."
+            } else {
+                "Actualizar"
+            };
+            let mut btn = button(text(label).size(11))
+                .padding([5, 10])
+                .style(theme::secondary_button(mode));
+            if !self.checking_updates {
+                btn = btn.on_press(Message::CheckUpdatesRequested);
+            }
+            btn.into()
         };
 
         let undo_btn: Element<'_, Message> =
@@ -782,7 +893,7 @@ impl CrapSortApp {
                 Space::with_width(Length::Fixed(10.0)),
                 nav_tabs,
                 drag_spacer,
-                update_badge,
+                update_btn,
                 undo_btn,
                 theme_btn,
                 Space::with_width(Length::Fixed(6.0)),

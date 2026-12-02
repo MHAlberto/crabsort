@@ -796,6 +796,9 @@ pub struct BatchRecord {
 pub struct ReleaseInfo {
     pub version: String,
     pub download_url: String,
+    pub installer_url: Option<String>,
+    pub installer_name: Option<String>,
+    pub checksums_url: Option<String>,
     pub release_notes: Option<String>,
 }
 

@@ -22,6 +22,7 @@ directories.workspace = true
 semver.workspace = true
 ureq.workspace = true
 blake3.workspace = true
+sha2.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

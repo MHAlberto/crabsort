@@ -8,7 +8,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.5.1"
+version = "0.5.2"
 edition = "2024"
 license = "MIT"
 authors = ["MHAlberto"]
@@ -35,6 +35,7 @@ directories = "5.0"
 semver = "1.0"
 ureq = { version = "2.10", default-features = false, features = ["json", "tls"] }
 blake3 = "1.5"
+sha2 = "0.10"
 
 # GUI (tiny-skia CPU renderer + image: compatible con PCs de bajos recursos y sin requisito de GPU)
 iced = { version = "0.13", default-features = false, features = ["tiny-skia", "tokio", "advanced", "image"] }
