@@ -47,7 +47,25 @@
           <div class="timeline-dot done"></div>
           <div class="card">
             <div class="card-top">
-              <span class="pill emerald">ACTUAL · v0.5.2</span>
+              <span class="pill emerald">ACTUAL · v0.5.3</span>
+              <a href="https://github.com/MHAlberto/crabsort/releases/tag/v0.5.3" target="_blank" rel="noopener" class="mono">GitHub Release v0.5.3 ↗</a>
+            </div>
+            <h3>Auditoría de Bugs, Rutas Seguras, Rollback Parcial y Suite de Pruebas Reforzada</h3>
+            <ul class="check-list">
+              <li><strong>Duplicados BLAKE3 deterministas:</strong> siempre conserva el archivo original más limpio (ej. <code>Algebra.pdf</code>) y envía a <code>Duplicados/</code> las copias numeradas (<code>(1)</code>, <code>- copia</code>, <code>copy</code>).</li>
+              <li><strong>Rollback parcial garantizado:</strong> si un archivo está abierto o bloqueado a mitad de la ejecución, CrapSort guarda en SQLite todos los movimientos completados antes del error para que <em>Deshacer</em> nunca falle.</li>
+              <li><strong>Exclusiones manuales intactas:</strong> editar un archivo en el Inspector ya no vuelve a incluir archivos que excluiste con <code>×</code>.</li>
+              <li><strong>Escáner más seguro:</strong> ignora descargas incompletas (<code>.crdownload</code>, <code>.part</code>, <code>.tmp</code>), archivos del sistema (<code>Thumbs.db</code>, <code>.DS_Store</code>) y bloquea rutas extendidas de Windows (<code>\\?\C:\Windows</code>, <code>C:\Users</code>).</li>
+              <li><strong>Auto-Updater más preciso:</strong> reporta errores de red/API reales al hacer clic manual en <em>Actualizar</em> y soporta prefijos de ruta en <code>SHA256SUMS.txt</code>.</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="timeline-item">
+          <div class="timeline-dot done"></div>
+          <div class="card">
+            <div class="card-top">
+              <span class="pill cyan">PUBLICADA · v0.5.2</span>
               <a href="https://github.com/MHAlberto/crabsort/releases/tag/v0.5.2" target="_blank" rel="noopener" class="mono">GitHub Release v0.5.2 ↗</a>
             </div>
             <h3>Auto-Actualizador en 1 Clic desde GitHub Releases con Verificación SHA-256</h3>

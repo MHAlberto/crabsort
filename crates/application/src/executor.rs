@@ -44,10 +44,17 @@ where
             }
             if let Some(parent) = op.destination.parent()
                 && created_dirs.insert(parent.to_path_buf())
+                && let Err(err) = self.fs.create_dir_all(parent)
             {
-                self.fs.create_dir_all(parent)?;
+                self.save_partial_batch(plan, completed_moves);
+                return Err(err);
             }
-            self.fs.move_entry(&op.source, &op.destination)?;
+            if let Err(err) = self.fs.move_entry(&op.source, &op.destination) {
+                // Si un archivo estaba bloqueado o falló a mitad del lote,
+                // guardar lo ya movido en SQLite para no perder el Rollback.
+                self.save_partial_batch(plan, completed_moves);
+                return Err(err);
+            }
             completed_moves.push(MoveRecord {
                 source: op.source.clone(),
                 destination: op.destination.clone(),
@@ -70,6 +77,21 @@ where
 
         self.history.save_batch(&batch)?;
         Ok(batch)
+    }
+
+    fn save_partial_batch(&self, plan: &OrganizationPlan, completed_moves: Vec<MoveRecord>) {
+        if completed_moves.is_empty() {
+            return;
+        }
+        let partial = BatchRecord {
+            id: Uuid::new_v4(),
+            timestamp: Utc::now(),
+            profile_id: plan.profile_id.clone(),
+            root_dir: plan.root_dir.clone(),
+            moves: completed_moves,
+            rolled_back: false,
+        };
+        let _ = self.history.save_batch(&partial);
     }
 }
 

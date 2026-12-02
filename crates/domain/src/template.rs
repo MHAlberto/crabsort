@@ -18,8 +18,8 @@ const WINDOWS_RESERVED_NAMES: &[&str] = &[
 pub fn clean_download_stem(stem: &str) -> String {
     let mut cleaned = stem.to_string();
     let junk_patterns = [
-        r"(?i)\s*\([^)]*(?:z-lib|z-library|1lib|libgen|anna'?s\s*archive|pdfdrive|oceanofpdf)[^)]*\)",
-        r"(?i)\s*\[[^\]]*(?:z-lib|z-library|1lib|libgen|anna'?s\s*archive)[^\]]*\]",
+        r"(?i)\s*\([^)]*(?:z-lib|z-library|zlib|1lib|libgen|b-ok|anna'?s\s*archive|pdfdrive|oceanofpdf|dokumen\.pub|epdf\.pub)[^)]*\)",
+        r"(?i)\s*\[[^\]]*(?:z-lib|z-library|zlib|1lib|libgen|b-ok|anna'?s\s*archive|pdfdrive)[^\]]*\]",
     ];
     for pat in junk_patterns {
         if let Ok(re) = Regex::new(pat) {

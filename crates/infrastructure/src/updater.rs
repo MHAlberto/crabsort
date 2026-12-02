@@ -59,8 +59,12 @@ impl GitHubUpdateChecker {
     }
 
     /// Verifica un hash SHA-256 calculado contra el contenido de `SHA256SUMS.txt`.
+    /// Soporta prefijos `*`, `./` o rutas relativas (ej. `dist/crapsort-...`).
     pub fn verify_sha256_manifest(manifest: &str, file_name: &str, actual_hex: &str) -> bool {
         let expected_lower = actual_hex.trim().to_ascii_lowercase();
+        if expected_lower.len() != 64 || !expected_lower.chars().all(|c| c.is_ascii_hexdigit()) {
+            return false;
+        }
         for line in manifest.lines() {
             let mut parts = line.split_whitespace();
             let Some(hash) = parts.next() else {
@@ -70,7 +74,11 @@ impl GitHubUpdateChecker {
                 continue;
             };
             let clean_name = name.trim_start_matches('*');
-            if clean_name == file_name {
+            let base_name = Path::new(clean_name)
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or(clean_name);
+            if clean_name == file_name || base_name == file_name {
                 return hash.eq_ignore_ascii_case(&expected_lower);
             }
         }
@@ -232,20 +240,18 @@ impl UpdateChecker for GitHubUpdateChecker {
         let url = format!("https://api.github.com/repos/{}/releases/latest", self.repo);
         let agent = ureq::AgentBuilder::new().timeout(self.timeout).build();
 
-        let response = match agent
+        let response = agent
             .get(&url)
             .set("Accept", "application/vnd.github+json")
             .set("User-Agent", &format!("CrapSort/{current_version}"))
             .call()
-        {
-            Ok(resp) => resp,
-            Err(_) => return Ok(None),
-        };
+            .map_err(|err| {
+                DomainError::Storage(format!("Error consultando GitHub Releases: {err}"))
+            })?;
 
-        let release: GitHubReleaseResponse = match response.into_json() {
-            Ok(parsed) => parsed,
-            Err(_) => return Ok(None),
-        };
+        let release: GitHubReleaseResponse = response.into_json().map_err(|err| {
+            DomainError::Storage(format!("Respuesta JSON inválida de GitHub Releases: {err}"))
+        })?;
 
         if Self::is_newer_version(current_version, &release.tag_name) {
             let picked = Self::pick_platform_installer(&release.assets);

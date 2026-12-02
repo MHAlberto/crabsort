@@ -143,7 +143,7 @@ where
             }
         }
 
-        let candidates: Vec<&FileEntry> = by_size
+        let mut candidates: Vec<&FileEntry> = by_size
             .into_values()
             .filter(|group| group.len() > 1)
             .flatten()
@@ -152,6 +152,10 @@ where
         if candidates.is_empty() {
             return HashSet::new();
         }
+
+        // Orden determinista: priorizar siempre el archivo original más limpio y corto
+        // (sin sufijos como "(1)", "copia", "copy") para que los duplicados sean las copias.
+        candidates.sort_by_key(|a| duplicate_priority_key(a));
 
         let hashed: Vec<(&PathBuf, Option<String>)> = candidates
             .par_iter()
@@ -243,10 +247,24 @@ where
                 entry,
                 &FileMetadata::default(),
             )?;
+            let dest = root_dir.join(dest_rel);
+            if normalize_key(&dest) == normalize_key(&entry.path) {
+                return Ok(FileOperation {
+                    id: Uuid::new_v4(),
+                    source: entry.path.clone(),
+                    destination: dest,
+                    action: PlannedAction::Skip,
+                    category: "Duplicados".into(),
+                    matched_rule: Some("blake3_duplicate".into()),
+                    metadata: FileMetadata::default(),
+                    reason: Some("Ya se encuentra en Duplicados".into()),
+                    is_directory: false,
+                });
+            }
             return Ok(FileOperation {
                 id: Uuid::new_v4(),
                 source: entry.path.clone(),
-                destination: root_dir.join(dest_rel),
+                destination: dest,
                 action: PlannedAction::Move,
                 category: "Duplicados".into(),
                 matched_rule: Some("blake3_duplicate".into()),
@@ -309,7 +327,7 @@ where
         )?;
         let destination = root_dir.join(relative_dest);
 
-        if destination == entry.path {
+        if normalize_key(&destination) == normalize_key(&entry.path) {
             return Ok(FileOperation {
                 id: Uuid::new_v4(),
                 source: entry.path.clone(),
@@ -378,15 +396,18 @@ where
             op.metadata = updated_metadata;
         }
 
-        // Revalidar colisiones en todo el plan
+        // Revalidar colisiones en todo el plan preservando exclusiones manuales y proyectos protegidos
         let mut claimed: HashSet<PathBuf> = HashSet::new();
         for op in &mut plan.operations {
+            let manually_excluded = op.action == PlannedAction::Skip
+                && op.reason.as_deref() == Some("Excluido manualmente");
             if op.action == PlannedAction::ProtectedProject
+                || manually_excluded
                 || (op.action == PlannedAction::Skip && op.matched_rule.is_none())
             {
                 continue;
             }
-            if op.destination == op.source {
+            if normalize_key(&op.destination) == normalize_key(&op.source) {
                 op.action = PlannedAction::Skip;
                 op.reason = Some("Ya se encuentra en la ruta destino".into());
                 continue;
@@ -423,6 +444,26 @@ fn resolve_display_category(rule_category: &str, metadata: &FileMetadata) -> Str
         return rule_category.replace("{tipo_pdf}", label);
     }
     rule_category.to_string()
+}
+
+fn duplicate_priority_key(entry: &FileEntry) -> (bool, usize, usize, String) {
+    let lower_stem = entry.stem.to_ascii_lowercase();
+    let looks_like_copy = lower_stem.contains(" - copia")
+        || lower_stem.contains(" copy")
+        || lower_stem.ends_with(')')
+            && lower_stem
+                .rfind('(')
+                .and_then(|idx| lower_stem.get(idx + 1..lower_stem.len() - 1))
+                .is_some_and(|inside| {
+                    !inside.is_empty() && inside.chars().all(|c| c.is_ascii_digit())
+                });
+    let depth = entry.path.components().count();
+    (
+        looks_like_copy,
+        depth,
+        entry.file_name.len(),
+        entry.path.to_string_lossy().to_ascii_lowercase(),
+    )
 }
 
 fn normalize_key(path: &Path) -> PathBuf {

@@ -231,6 +231,18 @@ fn updater_computes_and_verifies_sha256_manifest() {
         "inexistente.exe",
         &digest,
     ));
+
+    let prefixed_manifest = format!("{digest}  ./dist/crapsort-v0.5.2-windows-x64-setup.exe\n");
+    assert!(GitHubUpdateChecker::verify_sha256_manifest(
+        &prefixed_manifest,
+        "crapsort-v0.5.2-windows-x64-setup.exe",
+        &digest,
+    ));
+    assert!(!GitHubUpdateChecker::verify_sha256_manifest(
+        &prefixed_manifest,
+        "crapsort-v0.5.2-windows-x64-setup.exe",
+        "not-a-valid-sha256",
+    ));
 }
 
 #[test]
@@ -358,6 +370,28 @@ fn auto_migrates_old_date_config_while_preserving_custom_rules() {
         std::path::Path::new("C:\\Windows\\System32")
     ));
     assert!(LocalFileScanner::is_protected_system_dir(
+        std::path::Path::new("\\\\?\\C:\\Windows")
+    ));
+    assert!(LocalFileScanner::is_protected_system_dir(
+        std::path::Path::new("C:\\Users")
+    ));
+    assert!(LocalFileScanner::is_protected_system_dir(
         std::path::Path::new("/usr/bin")
+    ));
+    assert!(!LocalFileScanner::is_protected_system_dir(
+        std::path::Path::new("C:\\Users\\Mario\\Downloads")
+    ));
+
+    // Ignorar descargas incompletas y archivos de metadatos del sistema operativo
+    assert!(LocalFileScanner::should_ignore_file_name(
+        "libro.pdf.crdownload"
+    ));
+    assert!(LocalFileScanner::should_ignore_file_name(
+        "archivo.zip.part"
+    ));
+    assert!(LocalFileScanner::should_ignore_file_name("Thumbs.db"));
+    assert!(LocalFileScanner::should_ignore_file_name(".DS_Store"));
+    assert!(!LocalFileScanner::should_ignore_file_name(
+        "Diophantine Equations.pdf"
     ));
 }

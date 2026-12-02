@@ -24,31 +24,52 @@ impl LocalFileScanner {
 
     /// Evita organizar accidentalmente carpetas críticas del sistema operativo.
     pub fn is_protected_system_dir(root: &Path) -> bool {
-        let normalized = root
-            .to_string_lossy()
-            .replace('\\', "/")
+        let raw = root.to_string_lossy().replace('\\', "/");
+        let normalized = raw
+            .trim_start_matches("//?/")
             .trim_end_matches('/')
             .to_ascii_lowercase();
 
-        let forbidden = [
-            "c:",
+        let exact_forbidden = ["", "c:", "c:/users", "/home", "/root"];
+        if exact_forbidden.contains(&normalized.as_str()) {
+            return true;
+        }
+
+        let prefix_forbidden = [
             "c:/windows",
             "c:/program files",
             "c:/program files (x86)",
             "c:/programdata",
-            "",
             "/bin",
-            "/sbin",
-            "/usr",
+            "/boot",
+            "/dev",
             "/etc",
             "/lib",
+            "/lib64",
+            "/proc",
+            "/sbin",
+            "/sys",
             "/system",
             "/library",
+            "/usr",
+            "/var",
         ];
 
-        forbidden
+        prefix_forbidden
             .iter()
-            .any(|f| normalized == *f || (f.len() > 2 && normalized.starts_with(&format!("{f}/"))))
+            .any(|f| normalized == *f || normalized.starts_with(&format!("{f}/")))
+    }
+
+    /// Ignora metadatos del sistema operativo y descargas incompletas en curso.
+    pub fn should_ignore_file_name(name: &str) -> bool {
+        let lower = name.to_ascii_lowercase();
+        matches!(
+            lower.as_str(),
+            "desktop.ini" | ".directory" | "thumbs.db" | ".ds_store"
+        ) || lower.ends_with(".crdownload")
+            || lower.ends_with(".part")
+            || lower.ends_with(".tmp")
+            || lower.ends_with(".download")
     }
 }
 
@@ -115,7 +136,7 @@ impl FileScanner for LocalFileScanner {
 
             if file_type.is_file() {
                 if let Some(name) = path.file_name().and_then(|n| n.to_str())
-                    && (name.eq_ignore_ascii_case("desktop.ini") || name == ".directory")
+                    && Self::should_ignore_file_name(name)
                 {
                     continue;
                 }

@@ -376,4 +376,38 @@ fn cleans_noisy_download_suffixes_from_filenames() {
         clean_download_stem("Differential Geometry (Z-Library) "),
         "Differential Geometry"
     );
+    assert_eq!(
+        clean_download_stem("Linear Algebra (b-ok.org) [dokumen.pub]"),
+        "Linear Algebra [dokumen.pub]"
+    );
+    assert_eq!(
+        clean_download_stem("Calculo (dokumen.pub) (PDFDrive)"),
+        "Calculo"
+    );
+}
+
+#[test]
+fn neutralizes_path_traversal_and_reserved_names_in_metadata() {
+    let entry = FileEntry::from_path(PathBuf::from("normal.pdf"), 1024, None);
+    let meta = FileMetadata {
+        author: Some("../../etc/passwd".into()),
+        title: Some("CON".into()),
+        category_override: Some("..\\Windows\\System32".into()),
+        ..Default::default()
+    };
+
+    let dest = render_destination_path("{categoria}/{autor}/{titulo}.{ext}", "PDF", &entry, &meta)
+        .expect("plantilla sanitizada");
+
+    for comp in dest.components() {
+        assert_ne!(
+            comp,
+            std::path::Component::ParentDir,
+            "Nunca debe emitir '..' en la ruta destino: {dest:?}"
+        );
+    }
+    assert!(
+        dest.to_string_lossy().contains("_CON.pdf"),
+        "Debe prefijar nombres reservados de Windows: {dest:?}"
+    );
 }
