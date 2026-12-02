@@ -1,7 +1,8 @@
 use iced::widget::{button, container, text_input};
 use iced::{Background, Border, Color, Theme};
 
-/// Paleta editorial homogeneizada con CrabPDF (Papel cálido + Verde bosque / Bosque nocturno + Salvia).
+/// Paleta unificada de la suite Crab (CrabPDF + CrabMon + CrapSort):
+/// Pizarra neutra, Azul Acero (`#355D9D` / `#97B8E9`) y acento Coral Crab (`#D64D20` / `#F06A3C`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ThemeMode {
     Light,
@@ -18,6 +19,7 @@ pub struct Tokens {
     pub muted: Color,
     pub accent: Color,
     pub accent_ink: Color,
+    pub crab: Color,
     pub emerald: Color,
     pub amber: Color,
     pub red: Color,
@@ -26,31 +28,35 @@ pub struct Tokens {
 impl ThemeMode {
     pub const fn tokens(self) -> Tokens {
         match self {
+            // 1:1 con CrabPDF (src/ui/theme.rs) y CrabMon (apps/desktop/src/ui/style.rs) Light
             Self::Light => Tokens {
-                bg: Color::from_rgb(0.984, 0.980, 0.965), // #FBFAF6 (paper)
-                panel: Color::from_rgb(0.941, 0.953, 0.922), // #F0F3EB (surface)
-                elevated: Color::from_rgb(1.0, 1.0, 1.0), // #FFFFFF
-                border: Color::from_rgb(0.839, 0.867, 0.827), // #D6DDD3 (line)
-                text: Color::from_rgb(0.125, 0.208, 0.176), // #20352D (ink)
-                muted: Color::from_rgb(0.314, 0.380, 0.345), // #506158 (muted)
-                accent: Color::from_rgb(0.137, 0.341, 0.282), // #235748 (forest button)
+                bg: Color::from_rgb(0.918, 0.925, 0.937), // #EAECEF (canvas)
+                panel: Color::from_rgb(0.980, 0.980, 0.984), // #FAFAFB (panel/surface)
+                elevated: Color::from_rgb(0.941, 0.949, 0.961), // #F0F2F5 (surface_elev)
+                border: Color::from_rgb(0.855, 0.871, 0.890), // #DADEE3 (line)
+                text: Color::from_rgb(0.122, 0.141, 0.176), // #1F242D (ink)
+                muted: Color::from_rgb(0.427, 0.459, 0.510), // #6D7582 (quiet)
+                accent: Color::from_rgb(0.208, 0.365, 0.616), // #355D9D (steel blue)
                 accent_ink: Color::from_rgb(1.0, 1.0, 1.0), // #FFFFFF
-                emerald: Color::from_rgb(0.125, 0.408, 0.310), // #20684F
-                amber: Color::from_rgb(0.706, 0.482, 0.169), // #B47B2B
+                crab: Color::from_rgb(0.839, 0.302, 0.125), // #D64D20 (crab coral)
+                emerald: Color::from_rgb(0.118, 0.557, 0.243), // #1E8E3E (connected)
+                amber: Color::from_rgb(0.725, 0.459, 0.118), // #B9751E
                 red: Color::from_rgb(0.773, 0.224, 0.224), // #C53939
             },
+            // 1:1 con CrabPDF (src/ui/theme.rs) y CrabMon (apps/desktop/src/ui/style.rs) Dark
             Self::Dark => Tokens {
-                bg: Color::from_rgb(0.094, 0.145, 0.125), // #182520 (dark paper)
-                panel: Color::from_rgb(0.125, 0.180, 0.153), // #202E27 (dark surface)
-                elevated: Color::from_rgb(0.161, 0.227, 0.192), // #293A31 (elevated moss)
-                border: Color::from_rgb(0.251, 0.325, 0.290), // #40534A (dark line)
-                text: Color::from_rgb(0.941, 0.945, 0.906), // #F0F1E7 (dark ink)
-                muted: Color::from_rgb(0.690, 0.753, 0.714), // #B0C0B6 (dark muted)
-                accent: Color::from_rgb(0.722, 0.878, 0.784), // #B8E0C8 (sage button)
-                accent_ink: Color::from_rgb(0.094, 0.173, 0.137), // #182C23
-                emerald: Color::from_rgb(0.663, 0.839, 0.733), // #A9D6BB
-                amber: Color::from_rgb(0.847, 0.675, 0.404), // #D8AC67 (warm gold)
-                red: Color::from_rgb(0.898, 0.451, 0.451), // #E57373
+                bg: Color::from_rgb(0.098, 0.110, 0.129), // #191C21 (canvas)
+                panel: Color::from_rgb(0.133, 0.149, 0.173), // #22262C (panel)
+                elevated: Color::from_rgb(0.169, 0.188, 0.220), // #2B3038 (surface_elev)
+                border: Color::from_rgb(0.212, 0.235, 0.271), // #363C45 (line)
+                text: Color::from_rgb(0.945, 0.957, 0.976), // #F1F4F9 (ink)
+                muted: Color::from_rgb(0.627, 0.659, 0.710), // #A0A8B5 (quiet)
+                accent: Color::from_rgb(0.592, 0.722, 0.914), // #97B8E9 (soft steel blue)
+                accent_ink: Color::from_rgb(0.075, 0.094, 0.125), // #131820 (on_accent)
+                crab: Color::from_rgb(0.941, 0.416, 0.235), // #F06A3C (crab coral)
+                emerald: Color::from_rgb(0.290, 0.839, 0.502), // #4AD680 (connected)
+                amber: Color::from_rgb(0.886, 0.690, 0.341), // #E2B057
+                red: Color::from_rgb(0.918, 0.451, 0.451), // #EA7373
             },
         }
     }
@@ -59,8 +65,8 @@ impl ThemeMode {
         let t = self.tokens();
         Theme::custom(
             match self {
-                Self::Light => "CrapSort Papel".to_string(),
-                Self::Dark => "CrapSort Bosque".to_string(),
+                Self::Light => "CrapSort Light".to_string(),
+                Self::Dark => "CrapSort Dark".to_string(),
             },
             iced::theme::Palette {
                 background: t.bg,
@@ -167,7 +173,34 @@ pub fn primary_button(mode: ThemeMode) -> impl Fn(&Theme, button::Status) -> but
             border: Border {
                 color: bg,
                 width: 1.0,
-                radius: 7.0.into(),
+                radius: 6.0.into(),
+            },
+            ..Default::default()
+        }
+    }
+}
+
+/// Botón Coral Crab para destacar actualizaciones disponibles en la barra superior.
+pub fn crab_button(mode: ThemeMode) -> impl Fn(&Theme, button::Status) -> button::Style {
+    let t = mode.tokens();
+    move |_theme: &Theme, status: button::Status| {
+        let bg = match status {
+            button::Status::Hovered => Color { a: 0.88, ..t.crab },
+            button::Status::Pressed => Color { a: 0.76, ..t.crab },
+            button::Status::Disabled => t.elevated,
+            button::Status::Active => t.crab,
+        };
+        let text_color = match status {
+            button::Status::Disabled => t.muted,
+            _ => Color::WHITE,
+        };
+        button::Style {
+            background: Some(Background::Color(bg)),
+            text_color,
+            border: Border {
+                color: bg,
+                width: 1.0,
+                radius: 6.0.into(),
             },
             ..Default::default()
         }

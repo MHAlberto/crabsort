@@ -798,6 +798,8 @@ pub struct ReleaseInfo {
     pub download_url: String,
     pub installer_url: Option<String>,
     pub installer_name: Option<String>,
+    pub installer_sha256: Option<String>,
+    pub installer_size: Option<u64>,
     pub checksums_url: Option<String>,
     pub release_notes: Option<String>,
 }

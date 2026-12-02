@@ -130,14 +130,36 @@ impl GitHubUpdateChecker {
                 path: target_path.clone(),
                 message: format!("No se pudo guardar el instalador: {err}"),
             })?;
-        io::copy(&mut reader, &mut out_file).map_err(|err| DomainError::FileSystem {
-            path: target_path.clone(),
-            message: format!("Error escribiendo el instalador: {err}"),
+        let written_bytes = io::copy(&mut reader, &mut out_file).map_err(|err| {
+            let _ = fs::remove_file(&target_path);
+            DomainError::FileSystem {
+                path: target_path.clone(),
+                message: format!("Error escribiendo el instalador: {err}"),
+            }
         })?;
         drop(out_file);
 
-        // 2. Verificar integridad criptográfica con SHA256SUMS.txt
-        if let Some(sums_url) = release.checksums_url.as_deref() {
+        // Verificar tamaño exacto reportado por GitHub Releases (patrón CrabPDF)
+        if let Some(expected_size) = release.installer_size
+            && written_bytes != expected_size
+        {
+            let _ = fs::remove_file(&target_path);
+            return Err(DomainError::Storage(format!(
+                "Descarga incompleta ({written_bytes} de {expected_size} bytes). Intenta nuevamente."
+            )));
+        }
+
+        // 2. Verificar integridad criptográfica SHA-256:
+        //    Primero contra el digest nativo de GitHub (`asset.digest`), y si no existe, contra `SHA256SUMS.txt`.
+        let actual_sha = Self::compute_file_sha256(&target_path)?;
+        if let Some(expected_sha) = release.installer_sha256.as_deref() {
+            if !actual_sha.eq_ignore_ascii_case(expected_sha) {
+                let _ = fs::remove_file(&target_path);
+                return Err(DomainError::Storage(
+                    "Verificación SHA-256 fallida contra GitHub: el instalador fue descartado por seguridad.".into(),
+                ));
+            }
+        } else if let Some(sums_url) = release.checksums_url.as_deref() {
             let sums_text = agent
                 .get(sums_url)
                 .set(
@@ -155,7 +177,6 @@ impl GitHubUpdateChecker {
                     DomainError::Storage(format!("SHA256SUMS.txt inválido: {err}"))
                 })?;
 
-            let actual_sha = Self::compute_file_sha256(&target_path)?;
             if !Self::verify_sha256_manifest(&sums_text, &file_name, &actual_sha) {
                 let _ = fs::remove_file(&target_path);
                 return Err(DomainError::Storage(
@@ -169,7 +190,12 @@ impl GitHubUpdateChecker {
         {
             let mut cmd = Command::new(&target_path);
             if file_name.ends_with("-setup.exe") {
-                cmd.args(["/SILENT", "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"]);
+                cmd.args([
+                    "/SILENT",
+                    "/CLOSEAPPLICATIONS",
+                    "/RESTARTAPPLICATIONS",
+                    "/NORESTART",
+                ]);
             }
             cmd.spawn().map_err(|err| DomainError::FileSystem {
                 path: target_path.clone(),
@@ -196,26 +222,44 @@ impl GitHubUpdateChecker {
         }
     }
 
-    fn pick_platform_installer(assets: &[GitHubAsset]) -> Option<(&str, &str)> {
+    fn pick_platform_installer(assets: &[GitHubAsset]) -> Option<&GitHubAsset> {
+        let is_ready = |a: &&GitHubAsset| {
+            a.state.eq_ignore_ascii_case("uploaded") && a.size > 0 && a.size <= 512 * 1024 * 1024
+        };
         #[cfg(windows)]
         {
             assets
                 .iter()
+                .filter(is_ready)
                 .find(|a| a.name.ends_with("-windows-x64-setup.exe"))
                 .or_else(|| {
                     assets
                         .iter()
+                        .filter(is_ready)
                         .find(|a| a.name.ends_with(".exe") && !a.name.contains("linux"))
                 })
-                .map(|a| (a.name.as_str(), a.browser_download_url.as_str()))
         }
         #[cfg(not(windows))]
         {
             assets
                 .iter()
+                .filter(is_ready)
                 .find(|a| a.name.ends_with(".deb"))
-                .or_else(|| assets.iter().find(|a| a.name.ends_with(".tar.gz")))
-                .map(|a| (a.name.as_str(), a.browser_download_url.as_str()))
+                .or_else(|| {
+                    assets
+                        .iter()
+                        .filter(is_ready)
+                        .find(|a| a.name.ends_with(".tar.gz"))
+                })
+        }
+    }
+
+    fn parse_github_digest(digest: Option<&str>) -> Option<String> {
+        let hex = digest?.strip_prefix("sha256:")?.trim();
+        if hex.len() == 64 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
+            Some(hex.to_ascii_lowercase())
+        } else {
+            None
         }
     }
 }
@@ -224,6 +268,16 @@ impl GitHubUpdateChecker {
 struct GitHubAsset {
     name: String,
     browser_download_url: String,
+    #[serde(default)]
+    size: u64,
+    #[serde(default = "default_asset_state")]
+    state: String,
+    #[serde(default)]
+    digest: Option<String>,
+}
+
+fn default_asset_state() -> String {
+    "uploaded".to_string()
 }
 
 #[derive(Debug, Deserialize)]
@@ -232,12 +286,21 @@ struct GitHubReleaseResponse {
     html_url: String,
     body: Option<String>,
     #[serde(default)]
+    draft: bool,
+    #[serde(default)]
+    prerelease: bool,
+    #[serde(default)]
     assets: Vec<GitHubAsset>,
 }
 
 impl UpdateChecker for GitHubUpdateChecker {
     fn check_for_update(&self, current_version: &str) -> DomainResult<Option<ReleaseInfo>> {
-        let url = format!("https://api.github.com/repos/{}/releases/latest", self.repo);
+        // Igual que CrabPDF: consultamos la lista de releases estables para ignorar
+        // borradores, pre-releases o releases recién creados cuyo instalador aún se está subiendo.
+        let url = format!(
+            "https://api.github.com/repos/{}/releases?per_page=20",
+            self.repo
+        );
         let agent = ureq::AgentBuilder::new().timeout(self.timeout).build();
 
         let response = agent
@@ -249,28 +312,46 @@ impl UpdateChecker for GitHubUpdateChecker {
                 DomainError::Storage(format!("Error consultando GitHub Releases: {err}"))
             })?;
 
-        let release: GitHubReleaseResponse = response.into_json().map_err(|err| {
+        let releases: Vec<GitHubReleaseResponse> = response.into_json().map_err(|err| {
             DomainError::Storage(format!("Respuesta JSON inválida de GitHub Releases: {err}"))
         })?;
 
-        if Self::is_newer_version(current_version, &release.tag_name) {
-            let picked = Self::pick_platform_installer(&release.assets);
+        let current = Version::parse(current_version.trim().trim_start_matches('v'))
+            .map_err(|err| DomainError::InvalidConfig(format!("Versión actual inválida: {err}")))?;
+
+        let mut best: Option<(Version, ReleaseInfo)> = None;
+        for release in releases.into_iter().filter(|r| !r.draft && !r.prerelease) {
+            let Ok(ver) = Version::parse(release.tag_name.trim().trim_start_matches('v')) else {
+                continue;
+            };
+            if ver <= current || !ver.pre.is_empty() || !ver.build.is_empty() {
+                continue;
+            }
+            let Some(asset) = Self::pick_platform_installer(&release.assets) else {
+                continue;
+            };
             let checksums_url = release
                 .assets
                 .iter()
                 .find(|a| a.name.eq_ignore_ascii_case("SHA256SUMS.txt"))
                 .map(|a| a.browser_download_url.clone());
 
-            Ok(Some(ReleaseInfo {
-                version: release.tag_name.trim_start_matches('v').to_string(),
+            let info = ReleaseInfo {
+                version: ver.to_string(),
                 download_url: release.html_url,
-                installer_name: picked.map(|(n, _)| n.to_string()),
-                installer_url: picked.map(|(_, u)| u.to_string()),
+                installer_name: Some(asset.name.clone()),
+                installer_url: Some(asset.browser_download_url.clone()),
+                installer_sha256: Self::parse_github_digest(asset.digest.as_deref()),
+                installer_size: (asset.size > 0).then_some(asset.size),
                 checksums_url,
                 release_notes: release.body,
-            }))
-        } else {
-            Ok(None)
+            };
+
+            if best.as_ref().is_none_or(|(best_ver, _)| ver > *best_ver) {
+                best = Some((ver, info));
+            }
         }
+
+        Ok(best.map(|(_, info)| info))
     }
 }

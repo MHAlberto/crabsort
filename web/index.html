@@ -36,6 +36,7 @@
       </nav>
       <div class="masthead-tools">
         <a href="https://mhalberto.github.io/crabpdf/" target="_blank" rel="noopener" class="sibling-link">CrabPDF</a>
+        <a href="https://mhalberto.github.io/crabmon/" target="_blank" rel="noopener" class="sibling-link">CrabMon</a>
         <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener">GitHub</a>
         <button type="button" class="theme-button" id="theme-toggle" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema">◐</button>
       </div>
@@ -45,7 +46,7 @@
   <main id="contenido" tabindex="-1">
     <section class="shell hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <a class="release-label" href="./historial/" id="release-badge">CrapSort v0.5.3 · 100% Rust</a>
+        <a class="release-label" href="./historial/" id="release-badge">CrapSort v0.6.0 · Suite Crab · 100% Rust</a>
         <h1 id="hero-title">Organizador nativo<br />para tus libros y archivos</h1>
         <p class="lead">
           Ordena documentos, libros PDF/EPUB, Office, multimedia y proyectos de código desde tu equipo.
@@ -87,6 +88,119 @@
 
     <section class="shell section">
       <div class="section-head">
+        <span class="kicker">INTERFAZ NATIVA · PALETA CRABPDF &amp; CRABMON</span>
+        <h2>Ventana limpia, carpetas desplegables y actualización en 1 clic</h2>
+        <p>Homogeneizada con el mismo sistema visual pizarra, azul acero y acento coral de CrabPDF y CrabMon.</p>
+      </div>
+
+      <div class="mini-window" aria-label="Mini vista de la aplicación CrapSort">
+        <div class="mini-titlebar">
+          <div class="mini-brand">
+            <img src="./assets/crapsort-mascot.png" width="20" height="20" alt="" />
+            <span>CrapSort</span>
+            <span class="muted mono">v0.6.0</span>
+          </div>
+          <div class="mini-tabs">
+            <span class="mini-tab active">Organizar</span>
+            <span class="mini-tab">Personalizar</span>
+          </div>
+          <span class="mini-update-pill">Actualizar a v0.6.0</span>
+        </div>
+        <div class="mini-window-body">
+          <div class="mini-folder">
+            <div class="mini-folder-head">
+              <span>PDF / Matematicas</span>
+              <span class="mini-folder-count">14</span>
+            </div>
+            <ul>
+              <li>Diophantine Equations.pdf</li>
+              <li>Real &amp; Complex Analysis.pdf</li>
+              <li>Linear Algebra Done Right.pdf</li>
+            </ul>
+          </div>
+          <div class="mini-folder">
+            <div class="mini-folder-head">
+              <span>EPUB / Literatura</span>
+              <span class="mini-folder-count">8</span>
+            </div>
+            <ul>
+              <li>Orgullo y prejuicio.epub</li>
+              <li>Ana Karenina.epub</li>
+              <li>Crimen y castigo.epub</li>
+            </ul>
+          </div>
+          <div class="mini-folder">
+            <div class="mini-folder-head">
+              <span>Office / Excel</span>
+              <span class="mini-folder-count">5</span>
+            </div>
+            <ul>
+              <li>Presupuesto_2026.xlsx</li>
+              <li>Inventario_Lab.xlsx</li>
+              <li>Horario_Clases.xlsx</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell section">
+      <div class="section-head">
+        <span class="kicker">AUTO-UPDATER NATIVO (PATRÓN CRABPDF)</span>
+        <h2>Un clic y CrapSort se actualiza solo desde GitHub</h2>
+        <p>Sin abrir navegadores ni buscar instaladores manualmente: verifica cada byte antes de instalar.</p>
+      </div>
+
+      <div class="updater-flow">
+        <div class="updater-step">
+          <span class="step-num">01 // DETECCIÓN</span>
+          <h3>Consulta releases estables</h3>
+          <p class="muted">Revisa GitHub Releases ignorando borradores y builds incompletos hasta que el instalador esté 100% subido.</p>
+        </div>
+        <div class="updater-step">
+          <span class="step-num">02 // VERIFICACIÓN</span>
+          <h3>Digest SHA-256 + tamaño exacto</h3>
+          <p class="muted">Valida el hash criptográfico nativo de GitHub (y <code>SHA256SUMS.txt</code> como respaldo) descartando cualquier archivo alterado.</p>
+        </div>
+        <div class="updater-step">
+          <span class="step-num">03 // INSTALACIÓN</span>
+          <h3>Silenciosa y con reinicio limpio</h3>
+          <p class="muted">Lanza el instalador en modo silencioso, cierra la ventana sin bloqueos y reabre CrapSort actualizado.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell section">
+      <div class="section-head">
+        <span class="kicker">ECOSISTEMA CRAB · 100% RUST</span>
+        <h2>Tres aplicaciones nativas, una sola filosofía</h2>
+        <p>Software de escritorio rápido, offline, sin telemetría y con el mismo lenguaje visual limpio.</p>
+      </div>
+
+      <div class="grid-3">
+        <a href="https://mhalberto.github.io/crabpdf/" target="_blank" rel="noopener" class="eco-card">
+          <span class="pill cyan">LECTOR NATIVO</span>
+          <h3>CrabPDF</h3>
+          <p class="muted">Lector local para PDF, EPUB y cómics con anotaciones, extensiones y actualizaciones verificadas.</p>
+          <span class="card-cta">Visitar CrabPDF ↗</span>
+        </a>
+        <a href="https://mhalberto.github.io/crabmon/" target="_blank" rel="noopener" class="eco-card">
+          <span class="pill crab">EMULADOR GB / GBC / GBA</span>
+          <h3>CrabMon</h3>
+          <p class="muted">Emulador nativo offline de Game Boy, Color y Advance para Windows con soporte de mando y biblioteca.</p>
+          <span class="card-cta">Visitar CrabMon ↗</span>
+        </a>
+        <div class="eco-card current">
+          <span class="pill emerald">ESTÁS AQUÍ · ORGANIZADOR</span>
+          <h3>CrapSort</h3>
+          <p class="muted">Organizador inteligente de libros, documentos y proyectos con clasificación por tema, BLAKE3 y Rollback SQLite.</p>
+          <span class="card-cta">v0.6.0 · Windows y Linux</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell section">
+      <div class="section-head">
         <span class="kicker">EXPLORA CRAPSORT</span>
         <h2>Todo lo que necesitas en un solo lugar</h2>
         <p>Navega por cada sección del portal para conocer la arquitectura, probar reglas o descargar binarios.</p>
@@ -96,28 +210,28 @@
         <a href="./descargas/" class="card nav-card">
           <span class="pill cyan">01 // DESCARGAS</span>
           <h3>Windows y Linux nativos</h3>
-          <p>Ejecutables `.exe`, portables `.zip`, paquetes `.tar.gz` y sumas SHA-256 generados por GitHub Actions.</p>
+          <p>Instalador <code>setup.exe</code>, portable <code>.zip</code>, paquete <code>.deb</code> y sumas SHA-256 generados en CI.</p>
           <span class="card-cta">Ir a Descargas →</span>
         </a>
 
         <a href="./arquitectura/" class="card nav-card">
           <span class="pill emerald">02 // ARQUITECTURA</span>
-          <h3>Hexagonal, Rayon e Iconos</h3>
-          <p>4 crates aislados en Rust 2024, planificación paralela, iconos nativos de carpeta y mediciones reales.</p>
+          <h3>Hexagonal, Rayon y SQLite</h3>
+          <p>4 crates aislados en Rust 2024, planificación paralela, caché de metadatos y Rollback parcial garantizado.</p>
           <span class="card-cta">Ver Arquitectura →</span>
         </a>
 
         <a href="./simulador/" class="card nav-card">
           <span class="pill amber">03 // SIMULADOR</span>
           <h3>Prueba <code>reglas.toml</code> en vivo</h3>
-          <p>Experimenta con perfiles, extensiones inventadas (`.mnota`, `.crap`) y genera tu propia configuración TOML.</p>
+          <p>Experimenta con perfiles, extensiones inventadas (<code>.mnota</code>, <code>.crap</code>) y genera tu propia configuración TOML.</p>
           <span class="card-cta">Abrir Simulador →</span>
         </a>
 
         <a href="./historial/" class="card nav-card">
           <span class="pill emerald">04 // HISTORIAL</span>
           <h3>Registro de versiones</h3>
-          <p>Consulta qué se construyó en <code>v0.1.0</code> y las mejoras de velocidad y cobertura de <code>v0.2.0</code>.</p>
+          <p>Consulta la evolución completa desde <code>v0.1.0</code> hasta la homogeneización visual y auto-updater de <code>v0.6.0</code>.</p>
           <span class="card-cta">Ver Historial →</span>
         </a>
 
@@ -129,9 +243,9 @@
         </a>
 
         <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener" class="card nav-card">
-          <span class="pill amber">06 // CÓDIGO ABIERTO</span>
+          <span class="pill crab">06 // CÓDIGO ABIERTO</span>
           <h3>100% Rust bajo licencia MIT</h3>
-          <p>CI en Windows y Linux, Clippy estricto, 17 pruebas automatizadas y benchmark de 1,000 archivos.</p>
+          <p>CI en Windows y Linux, Clippy estricto, 29 pruebas automatizadas y benchmark de 1,000 archivos.</p>
           <span class="card-cta">Abrir en GitHub ↗</span>
         </a>
       </div>
@@ -141,7 +255,7 @@
   <footer class="site-footer">
     <div class="shell footer-inner">
       <span>CrapSort · Hecho 100% en Rust por <a href="https://github.com/MHAlberto" target="_blank" rel="noopener">MHAlberto</a></span>
-      <span>Licencia MIT · <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener">Repositorio</a> · <a href="https://mhalberto.github.io/crabpdf/" target="_blank" rel="noopener">CrabPDF</a></span>
+      <span>Licencia MIT · <a href="https://github.com/MHAlberto/crabsort" target="_blank" rel="noopener">Repositorio</a> · <a href="https://mhalberto.github.io/crabpdf/" target="_blank" rel="noopener">CrabPDF</a> · <a href="https://mhalberto.github.io/crabmon/" target="_blank" rel="noopener">CrabMon</a></span>
     </div>
   </footer>
 </body>

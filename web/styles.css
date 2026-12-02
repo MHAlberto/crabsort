@@ -1,36 +1,44 @@
 :root {
   color-scheme: light dark;
-  --bg: #FBFAF6;
-  --surface: #F0F3EB;
-  --surface-elevated: #FFFFFF;
-  --mat: #DCE8DC;
-  --border: #D6DDD3;
-  --text: #20352D;
-  --muted: #506158;
-  --cyan: #235748;
+  /* 1:1 con CrabPDF (src/ui/theme.rs) y CrabMon (website/assets/site.css) Light */
+  --bg: #EAECEF;
+  --surface: #FAFAFB;
+  --surface-elevated: #F0F2F5;
+  --mat: #E2E6EC;
+  --border: #DADEE3;
+  --text: #1F242D;
+  --muted: #6D7582;
+  --cyan: #355D9D;
   --cyan-ink: #FFFFFF;
-  --emerald: #20684F;
-  --amber: #B47B2B;
+  --crab: #D64D20;
+  --crab-soft: rgba(214, 77, 32, 0.10);
+  --emerald: #1E8E3E;
+  --amber: #B9751E;
   --red: #C53939;
+  --shadow: 0 12px 28px rgba(31, 36, 45, 0.08);
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
   --display: "Trebuchet MS", "Segoe UI", sans-serif;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #182520;
-  --surface: #202E27;
-  --surface-elevated: #283930;
-  --mat: #31463B;
-  --border: #40534A;
-  --text: #F0F1E7;
-  --muted: #B0C0B6;
-  --cyan: #B8E0C8;
-  --cyan-ink: #182C23;
-  --emerald: #A9D6BB;
-  --amber: #D8AC67;
-  --red: #E57373;
+  /* 1:1 con CrabPDF (src/ui/theme.rs) y CrabMon (website/assets/site.css) Dark */
+  --bg: #191C21;
+  --surface: #22262C;
+  --surface-elevated: #2B3038;
+  --mat: #2F353E;
+  --border: #363C45;
+  --text: #F1F4F9;
+  --muted: #A0A8B5;
+  --cyan: #97B8E9;
+  --cyan-ink: #131820;
+  --crab: #F06A3C;
+  --crab-soft: rgba(240, 106, 60, 0.14);
+  --emerald: #4AD680;
+  --amber: #E2B057;
+  --red: #EA7373;
+  --shadow: 0 16px 36px rgba(9, 11, 15, 0.42);
 }
 
 :root[data-theme="light"] {
@@ -179,6 +187,8 @@ code {
 .masthead-tools > a:hover {
   color: var(--text);
   text-decoration: underline;
+  text-decoration-color: var(--crab);
+  text-decoration-thickness: 2px;
   text-underline-offset: 0.38em;
 }
 
@@ -688,6 +698,155 @@ code {
   border-color: var(--cyan);
 }
 
+/* Mini-diseños distintivos de la Suite Crab */
+.mini-window {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.mini-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+
+.mini-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.mini-tabs {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.mini-tab {
+  padding: 0.22rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  color: var(--muted);
+  border: 1px solid transparent;
+}
+
+.mini-tab.active {
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  border-color: color-mix(in srgb, var(--cyan) 50%, transparent);
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+.mini-update-pill {
+  padding: 0.24rem 0.65rem;
+  border-radius: 6px;
+  background: var(--crab);
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.mini-window-body {
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.mini-folder {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
+.mini-folder-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 650;
+  font-size: 0.84rem;
+  margin-bottom: 0.45rem;
+}
+
+.mini-folder-count {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 12%, transparent);
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
+}
+
+.mini-folder ul {
+  list-style: none;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--muted);
+  display: grid;
+  gap: 0.25rem;
+}
+
+.updater-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.updater-step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.15rem;
+  border-top: 3px solid var(--crab);
+}
+
+.updater-step .step-num {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--crab);
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+  display: block;
+}
+
+.eco-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.eco-card:hover {
+  border-color: var(--crab);
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+
+.eco-card.current {
+  border-color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 6%, var(--surface));
+}
+
+.pill.crab {
+  background: var(--crab-soft);
+  color: var(--crab);
+  border: 1px solid color-mix(in srgb, var(--crab) 38%, transparent);
+}
+
 /* Footer */
 .site-footer {
   border-top: 1px solid var(--border);
@@ -718,6 +877,8 @@ code {
   .grid-4,
   .grid-3,
   .grid-2,
+  .mini-window-body,
+  .updater-flow,
   .sim-controls {
     grid-template-columns: 1fr;
   }

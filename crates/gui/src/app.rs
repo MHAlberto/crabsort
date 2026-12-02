@@ -793,8 +793,11 @@ impl CrapSortApp {
                 .width(Length::Fixed(22.0))
                 .height(Length::Fixed(22.0)),
             text("CrapSort").size(14).color(t.text),
+            text(concat!("v", env!("CARGO_PKG_VERSION")))
+                .size(11)
+                .color(t.muted),
         ]
-        .spacing(8)
+        .spacing(7)
         .align_y(Alignment::Center);
 
         let nav_tabs = row![
@@ -825,12 +828,12 @@ impl CrapSortApp {
         let update_btn: Element<'_, Message> = if self.updating {
             button(text("Actualizando...").size(11))
                 .padding([5, 10])
-                .style(theme::primary_button(mode))
+                .style(theme::crab_button(mode))
                 .into()
         } else if let Some(rel) = &self.available_update {
             button(text(format!("Actualizar a v{}", rel.version)).size(11))
                 .padding([5, 10])
-                .style(theme::primary_button(mode))
+                .style(theme::crab_button(mode))
                 .on_press(Message::InstallUpdateRequested)
                 .into()
         } else {
