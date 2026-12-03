@@ -10,7 +10,7 @@ use crapsort_domain::{
 };
 use crapsort_infrastructure::{
     CachedMetadataExtractor, CompositeMetadataExtractor, GitHubUpdateChecker, LocalFileScanner,
-    LocalFileSystem, SqliteHistoryRepository, TomlConfigRepository,
+    LocalFileSystem, SqliteHistoryRepository, TomlConfigRepository, UserPreferences,
 };
 use iced::widget::{
     Column, Space, button, column, container, horizontal_rule, image, mouse_area, pick_list, row,
@@ -162,6 +162,7 @@ pub enum Message {
 
 pub struct CrapSortApp {
     config_repo: TomlConfigRepository,
+    prefs_path: PathBuf,
     history_path: PathBuf,
     config: RulesConfig,
     mascot: image::Handle,
@@ -205,21 +206,36 @@ pub struct CrapSortApp {
 impl CrapSortApp {
     pub fn new() -> (Self, Task<Message>) {
         let config_repo = TomlConfigRepository::new(TomlConfigRepository::default_config_path());
+        let prefs_path = TomlConfigRepository::default_preferences_path();
         let history_path = TomlConfigRepository::default_history_path();
         let config = config_repo
             .load_config()
             .unwrap_or_else(|_| default_config());
+        let prefs = UserPreferences::load(&prefs_path);
 
-        let app = Self {
+        let initial_folder = prefs.last_folder.filter(|p| p.is_dir());
+        let theme_mode = if prefs.dark_mode {
+            ThemeMode::Dark
+        } else {
+            ThemeMode::Light
+        };
+        let plan_options = PlanOptions {
+            recursive: prefs.recursive,
+            clean_filenames: prefs.clean_filenames,
+            detect_duplicates: prefs.detect_duplicates,
+        };
+
+        let mut app = Self {
             config_repo,
+            prefs_path,
             history_path: history_path.clone(),
             config,
             mascot: icon::mascot_handle(),
             current_view: AppView::Organize,
             customize_tab: CustomizeTab::Structure,
-            theme_mode: ThemeMode::Light,
-            selected_folder: None,
-            plan_options: PlanOptions::default(),
+            theme_mode,
+            selected_folder: initial_folder,
+            plan_options,
             expanded_folders: HashSet::new(),
             plan: None,
             selected_op_id: None,
@@ -264,7 +280,23 @@ impl CrapSortApp {
             },
         );
 
-        (app, Task::batch([load_history_task, update_task]))
+        let initial_scan_task = app.trigger_scan();
+
+        (
+            app,
+            Task::batch([load_history_task, update_task, initial_scan_task]),
+        )
+    }
+
+    fn save_preferences(&self) {
+        let prefs = UserPreferences {
+            dark_mode: self.theme_mode == ThemeMode::Dark,
+            last_folder: self.selected_folder.clone(),
+            recursive: self.plan_options.recursive,
+            clean_filenames: self.plan_options.clean_filenames,
+            detect_duplicates: self.plan_options.detect_duplicates,
+        };
+        let _ = prefs.save(&self.prefs_path);
     }
 
     pub fn theme(&self) -> Theme {
@@ -359,6 +391,7 @@ impl CrapSortApp {
                     ThemeMode::Dark => ThemeMode::Light,
                     ThemeMode::Light => ThemeMode::Dark,
                 };
+                self.save_preferences();
                 Task::none()
             }
             Message::SelectProfile(profile_id) => {
@@ -402,20 +435,24 @@ impl CrapSortApp {
             Message::FolderPicked(Some(path)) => {
                 self.selected_folder = Some(path);
                 self.selected_op_id = None;
+                self.save_preferences();
                 self.trigger_scan()
             }
             Message::FolderPicked(None) => Task::none(),
             Message::RescanRequested => self.trigger_scan(),
             Message::ToggleRecursive => {
                 self.plan_options.recursive = !self.plan_options.recursive;
+                self.save_preferences();
                 self.trigger_scan()
             }
             Message::ToggleCleanFilenames => {
                 self.plan_options.clean_filenames = !self.plan_options.clean_filenames;
+                self.save_preferences();
                 self.trigger_scan()
             }
             Message::ToggleDetectDuplicates => {
                 self.plan_options.detect_duplicates = !self.plan_options.detect_duplicates;
+                self.save_preferences();
                 self.trigger_scan()
             }
             Message::ToggleFolderCard(folder) => {
@@ -792,7 +829,10 @@ impl CrapSortApp {
             image(self.mascot.clone())
                 .width(Length::Fixed(22.0))
                 .height(Length::Fixed(22.0)),
-            text("CrapSort").size(14).color(t.text),
+            text("CrapSort")
+                .size(14)
+                .font(theme::UI_FONT_SEMIBOLD)
+                .color(t.text),
             text(concat!("v", env!("CARGO_PKG_VERSION")))
                 .size(11)
                 .color(t.muted),
@@ -873,19 +913,25 @@ impl CrapSortApp {
             .style(theme::secondary_button(mode))
             .on_press(Message::ToggleTheme);
 
+        let win_btn = |glyph: &'static str, is_close: bool, msg: Message| {
+            button(
+                container(text(glyph).size(13))
+                    .width(Length::Fill)
+                    .height(Length::Fill)
+                    .center_x(Length::Fill)
+                    .center_y(Length::Fill),
+            )
+            .width(Length::Fixed(34.0))
+            .height(Length::Fixed(28.0))
+            .padding(0)
+            .style(theme::window_control_button(mode, is_close))
+            .on_press(msg)
+        };
+
         let win_controls = row![
-            button(text("−").size(14))
-                .padding([4, 11])
-                .style(theme::window_control_button(mode, false))
-                .on_press(Message::MinimizeWindow),
-            button(text("□").size(12))
-                .padding([5, 11])
-                .style(theme::window_control_button(mode, false))
-                .on_press(Message::ToggleMaximizeWindow),
-            button(text("×").size(15))
-                .padding([3, 11])
-                .style(theme::window_control_button(mode, true))
-                .on_press(Message::CloseWindow),
+            win_btn("−", false, Message::MinimizeWindow),
+            win_btn("□", false, Message::ToggleMaximizeWindow),
+            win_btn("×", true, Message::CloseWindow),
         ]
         .spacing(2)
         .align_y(Alignment::Center);
@@ -917,12 +963,12 @@ impl CrapSortApp {
         let mode = self.theme_mode;
         let t = mode.tokens();
 
-        let mut list = Column::new().spacing(6);
+        let mut list = Column::new().spacing(6).padding([2, 0]);
         for profile in &self.config.profiles {
             let is_active = profile.id == self.config.active_profile_id;
             let item = button(
                 column![
-                    text(&profile.name).size(13),
+                    text(&profile.name).size(13).font(theme::UI_FONT_SEMIBOLD),
                     text(&profile.description).size(11).color(t.muted),
                 ]
                 .spacing(3),
@@ -936,14 +982,18 @@ impl CrapSortApp {
 
         container(
             column![
-                text("Perfiles").size(12).color(t.muted),
-                horizontal_rule(1),
-                scrollable(list).height(Length::Fill),
+                text("Perfiles")
+                    .size(12)
+                    .font(theme::UI_FONT_SEMIBOLD)
+                    .color(t.muted),
+                scrollable(list)
+                    .direction(hidden_scrollbar())
+                    .height(Length::Fill),
             ]
             .spacing(10),
         )
         .padding(14)
-        .width(Length::Fixed(245.0))
+        .width(Length::Fixed(248.0))
         .height(Length::Fill)
         .style(theme::panel_container(mode))
         .into()
@@ -955,9 +1005,13 @@ impl CrapSortApp {
         let active = self.active_profile();
 
         let Some(plan) = &self.plan else {
-            let mut pick_btn = button(text("Seleccionar carpeta").size(14))
-                .padding([11, 24])
-                .style(theme::primary_button(mode));
+            let mut pick_btn = button(
+                text("Seleccionar carpeta")
+                    .size(13)
+                    .font(theme::UI_FONT_SEMIBOLD),
+            )
+            .padding([10, 22])
+            .style(theme::primary_button(mode));
             if !self.busy {
                 pick_btn = pick_btn.on_press(Message::PickFolderRequested);
             }
@@ -967,7 +1021,8 @@ impl CrapSortApp {
                     .width(Length::Fixed(92.0))
                     .height(Length::Fixed(92.0)),
                 text(format!("Organizar con {}", active.name))
-                    .size(20)
+                    .size(21)
+                    .font(theme::UI_FONT_SEMIBOLD)
                     .color(t.text),
                 text("Verás exactamente qué carpetas se crearán antes de mover un solo archivo.")
                     .size(13)
@@ -1193,8 +1248,9 @@ impl CrapSortApp {
                 .spacing(8)
                 .align_y(Alignment::Center),
                 options_strip,
-                horizontal_rule(1),
-                scrollable(cards).height(Length::Fill),
+                scrollable(cards)
+                    .direction(hidden_scrollbar())
+                    .height(Length::Fill),
             ]
             .spacing(10),
         )
@@ -1245,8 +1301,10 @@ impl CrapSortApp {
                 }
 
                 let depth_controls = column![
-                    horizontal_rule(1),
-                    text("Estructura de carpetas").size(12).color(t.muted),
+                    text("Estructura de carpetas")
+                        .size(12)
+                        .font(theme::UI_FONT_SEMIBOLD)
+                        .color(t.muted),
                     row![
                         button(text("Por tema").size(11))
                             .width(Length::Fill)
@@ -1273,9 +1331,14 @@ impl CrapSortApp {
                 ]
                 .spacing(8);
 
-                column![scrollable(list).height(Length::Fill), depth_controls]
-                    .spacing(10)
-                    .into()
+                column![
+                    scrollable(list)
+                        .direction(hidden_scrollbar())
+                        .height(Length::Fill),
+                    depth_controls
+                ]
+                .spacing(12)
+                .into()
             }
             CustomizeTab::Rules => {
                 let active = self.active_profile();
@@ -1651,6 +1714,15 @@ fn filter_button(
         .style(theme::selectable_item(mode, current == target))
         .on_press(Message::DiffFilterChanged(target))
         .into()
+}
+
+fn hidden_scrollbar() -> scrollable::Direction {
+    scrollable::Direction::Vertical(
+        scrollable::Scrollbar::new()
+            .width(0)
+            .scroller_width(0)
+            .margin(0),
+    )
 }
 
 fn non_empty(s: &str) -> Option<String> {

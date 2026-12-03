@@ -3,8 +3,60 @@ use crapsort_domain::{
     default_config,
 };
 use directories::ProjectDirs;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
+
+/// Preferencias persistentes de la aplicación (`preferences.toml`):
+/// tema claro/oscuro, última carpeta seleccionada y switches de organización.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UserPreferences {
+    pub dark_mode: bool,
+    pub last_folder: Option<PathBuf>,
+    pub recursive: bool,
+    pub clean_filenames: bool,
+    pub detect_duplicates: bool,
+}
+
+impl Default for UserPreferences {
+    fn default() -> Self {
+        Self {
+            dark_mode: false,
+            last_folder: None,
+            recursive: false,
+            clean_filenames: false,
+            detect_duplicates: true,
+        }
+    }
+}
+
+impl UserPreferences {
+    pub fn load(path: &Path) -> Self {
+        let Ok(content) = fs::read_to_string(path) else {
+            return Self::default();
+        };
+        toml::from_str(&content).unwrap_or_default()
+    }
+
+    pub fn save(&self, path: &Path) -> DomainResult<()> {
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(parent).map_err(|err| DomainError::FileSystem {
+                path: parent.to_path_buf(),
+                message: format!("No se pudo crear carpeta de preferencias: {err}"),
+            })?;
+        }
+        let text = toml::to_string_pretty(self).map_err(|err| {
+            DomainError::InvalidConfig(format!("Error serializando preferences.toml: {err}"))
+        })?;
+        fs::write(path, text).map_err(|err| DomainError::FileSystem {
+            path: path.to_path_buf(),
+            message: format!("No se pudo guardar preferences.toml: {err}"),
+        })
+    }
+}
 
 /// Repositorio de configuración declarativa (`reglas.toml`) persistido en disco.
 #[derive(Debug, Clone)]
@@ -26,6 +78,10 @@ impl TomlConfigRepository {
 
     pub fn default_config_path() -> PathBuf {
         Self::default_app_dir().join("reglas.toml")
+    }
+
+    pub fn default_preferences_path() -> PathBuf {
+        Self::default_app_dir().join("preferences.toml")
     }
 
     pub fn default_history_path() -> PathBuf {

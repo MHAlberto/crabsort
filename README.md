@@ -25,7 +25,7 @@
 
 **CrapSort** es una aplicación de escritorio **100% nativa en Rust** (Windows y Linux) diseñada para ordenar cualquier carpeta desordenada en segundos, con **vista previa Dry-Run** antes de tocar el disco y **Rollback exacto en SQLite** para deshacer cualquier cambio en un clic.
 
-### Características principales (`v0.6.0`)
+### Características principales (`v0.6.1`)
 
 - **Auto-actualizador en 1 clic:** comprueba nuevas versiones en GitHub Releases al iniciar o desde el botón *Actualizar*, verifica `SHA256SUMS.txt` e instala automáticamente.
 - **Interfaz limpia con barra superior integrada:** ventana moderna sin marcos externos desperdiciados (logo, pestañas *Organizar / Personalizar*, *Actualizar*, cambio de tema *Claro / Oscuro*, *Deshacer* y controles de ventana integrados).

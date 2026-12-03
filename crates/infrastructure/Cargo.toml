@@ -12,6 +12,7 @@ crapsort-domain.workspace = true
 chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+toml.workspace = true
 uuid.workspace = true
 lopdf.workspace = true
 zip.workspace = true

@@ -395,3 +395,23 @@ fn auto_migrates_old_date_config_while_preserving_custom_rules() {
         "Diophantine Equations.pdf"
     ));
 }
+
+#[test]
+fn user_preferences_persist_dark_mode_and_options() {
+    use crapsort_infrastructure::UserPreferences;
+
+    let dir = tempdir().unwrap();
+    let prefs_path = dir.path().join("preferences.toml");
+
+    let saved = UserPreferences {
+        dark_mode: true,
+        last_folder: Some(PathBuf::from("C:\\Users\\Mario\\Downloads")),
+        recursive: true,
+        clean_filenames: true,
+        detect_duplicates: false,
+    };
+    saved.save(&prefs_path).expect("guardar preferences.toml");
+
+    let loaded = UserPreferences::load(&prefs_path);
+    assert_eq!(loaded, saved);
+}

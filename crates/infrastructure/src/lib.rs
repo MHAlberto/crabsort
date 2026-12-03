@@ -20,7 +20,7 @@ pub mod scanner;
 pub mod sqlite;
 pub mod updater;
 
-pub use config_store::TomlConfigRepository;
+pub use config_store::{TomlConfigRepository, UserPreferences};
 pub use epub::{extract_epub_metadata, parse_opf_xml};
 pub use extractor::CompositeMetadataExtractor;
 pub use fs::LocalFileSystem;

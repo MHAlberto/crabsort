@@ -1,5 +1,35 @@
+use iced::font::{Family, Weight};
 use iced::widget::{button, container, text_input};
-use iced::{Background, Border, Color, Theme};
+use iced::{Background, Border, Color, Font, Theme};
+
+/// Fuente principal nativa del sistema (Segoe UI en Windows, SansSerif en Linux).
+#[cfg(windows)]
+pub const UI_FONT: Font = Font::with_name("Segoe UI");
+
+#[cfg(not(windows))]
+pub const UI_FONT: Font = Font {
+    family: Family::SansSerif,
+    weight: Weight::Normal,
+    stretch: iced::font::Stretch::Normal,
+    style: iced::font::Style::Normal,
+};
+
+/// Fuente Semibold para encabezados, títulos de perfiles y botones principales.
+#[cfg(windows)]
+pub const UI_FONT_SEMIBOLD: Font = Font {
+    family: Family::Name("Segoe UI"),
+    weight: Weight::Semibold,
+    stretch: iced::font::Stretch::Normal,
+    style: iced::font::Style::Normal,
+};
+
+#[cfg(not(windows))]
+pub const UI_FONT_SEMIBOLD: Font = Font {
+    family: Family::SansSerif,
+    weight: Weight::Semibold,
+    stretch: iced::font::Stretch::Normal,
+    style: iced::font::Style::Normal,
+};
 
 /// Paleta unificada de la suite Crab (CrabPDF + CrabMon + CrapSort):
 /// Pizarra neutra, Azul Acero (`#355D9D` / `#97B8E9`) y acento Coral Crab (`#D64D20` / `#F06A3C`).

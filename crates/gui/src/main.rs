@@ -26,6 +26,7 @@ pub fn main() -> iced::Result {
 
     iced::application("CrapSort", CrapSortApp::update, CrapSortApp::view)
         .theme(CrapSortApp::theme)
+        .default_font(theme::UI_FONT)
         .window(window_settings)
         .run_with(CrapSortApp::new)
 }
